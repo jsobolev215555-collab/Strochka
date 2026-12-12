@@ -1,0 +1,3635 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="light">
+<head>
+<meta charset="utf-8">
+<title>Строчка — чтение без границ</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-title" content="Строчка">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="author" content="Соболев Евгений Алексеевич">
+<meta name="copyright" content="© 2026 Соболев Евгений Алексеевич. Строчка — чтение без границ.">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#fbfaf7">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<style>
+  :root {
+    --ui: 15px;
+    --numw: 46px;
+    --bg: #fbfaf7; --fg: #1f1d1a; --muted: #6e6862; --num: #b3ab9e;
+    --accent: #b0552a; --line: #e6e1d8; --panel: #fbfaf7; --dimop: .78;
+    --fl-bg: #e3cdb4; --fl-fg: #2e2116; --fl-bold: #8b5a3a;
+    --radius: 14px;
+    --txtfont: Georgia, 'Times New Roman', serif;
+    --txtsize: 21px; --txtls: 0px; --numsize: 13px;
+  }
+  [data-theme="sepia"] {
+    --bg: #f6ecd6; --fg: #3a2e22; --muted: #7a6a52; --num: #a89478;
+    --accent: #9a5b2c; --line: #e2d3b4; --panel: #f6ecd6;
+    --fl-bg: #d9bd9d; --fl-fg: #33251a; --fl-bold: #7d4d2c;
+  }
+  [data-theme="night"] {
+    --bg: #121212; --fg: #e6e2da; --muted: #8c877e; --num: #5d5850;
+    --accent: #e08a4e; --line: #2a2a28; --panel: #121212;
+    --fl-bg: #c8b49c; --fl-fg: #1a130d; --fl-bold: #c9a07a;
+  }
+  [data-theme="eink"] {
+    --bg: #ffffff; --fg: #000000; --muted: #3a3a3a; --num: #555555;
+    --accent: #000000; --line: #d8d8d8; --panel: #ffffff;
+    --fl-bg: #dcd8d0; --fl-fg: #000000; --fl-bold: #3a3a3a;
+  }
+
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; }
+  body {
+    margin: 0; background: var(--bg); color: var(--fg);
+    font: var(--ui)/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+    overflow: hidden; -webkit-text-size-adjust: 100%; touch-action: manipulation;
+    overscroll-behavior: none;
+  }
+  button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+  .hidden { display: none !important; }
+  .vh { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+    overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+  label.btn { cursor: pointer; text-decoration: none; }
+
+  /* ---------------- главный экран ---------------- */
+  #home {
+    position: absolute; inset: 0; overflow: auto;
+    display: flex; flex-direction: column; align-items: center;
+    padding: 28px 20px calc(28px + env(safe-area-inset-bottom));
+  }
+  .home-inner { width: 100%; max-width: 560px; text-align: center; margin: auto; }
+  .brand { font-size: 15px; letter-spacing: .16em; text-transform: uppercase; color: var(--muted); }
+  h1 { font-size: clamp(26px, 6vw, 38px); margin: 10px 0 8px; letter-spacing: -.02em; font-weight: 650; }
+  .lede { color: var(--muted); margin: 0 auto 24px; max-width: 430px; }
+
+  .drop {
+    border: 1.5px dashed var(--line); border-radius: 20px; padding: 26px 18px 22px;
+    background: rgba(128,128,128,.05);
+    background: color-mix(in srgb, var(--fg) 3%, var(--bg));
+    transition: border-color .15s, background .15s;
+  }
+  .drop.over { border-color: var(--accent); background: rgba(176,85,42,.07);
+    background: color-mix(in srgb, var(--accent) 8%, var(--bg)); }
+  .drop-ico { font-size: 34px; line-height: 1; margin-bottom: 10px; }
+  .drop-t { font-size: 17px; font-weight: 600; }
+  .drop-s { color: var(--muted); font-size: 13px; margin: 6px 0 12px; }
+
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    padding: 11px 18px; border-radius: 11px; border: 1px solid var(--line);
+    background: var(--bg); font-weight: 600; transition: transform .06s, background .15s;
+  }
+  .btn:active { transform: scale(.98); }
+  .btn.primary { background: var(--fg); color: var(--bg); border-color: var(--fg); }
+  .btn.ghost { background: transparent; }
+  .btn.wide { width: 100%; margin-top: 14px; }
+
+  .formats { margin-top: 12px; font-size: 12px; color: var(--muted); letter-spacing: .04em; }
+  .home-row { margin-top: 16px; display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+  .home-foot { margin-top: 22px; font-size: 12.5px; color: var(--muted); line-height: 1.6; }
+  .home-foot kbd { font: inherit; padding: 1px 5px; border: 1px solid var(--line); border-radius: 5px; }
+
+  /* ---------------- читалка ---------------- */
+  #reader { position: absolute; inset: 0; display: flex; flex-direction: column; }
+
+  #bar {
+    flex: 0 0 auto; display: flex; align-items: center; gap: 6px;
+    padding: 8px 10px; padding-top: calc(8px + env(safe-area-inset-top));
+    border-bottom: 1px solid var(--line); background: var(--bg); z-index: 20;
+  }
+  #bar .icon {
+    width: 38px; height: 38px; border-radius: 10px; font-size: 17px; opacity: .82;
+    display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto;
+  }
+  #bar .icon:hover { background: rgba(128,128,128,.12);
+    background: color-mix(in srgb, var(--fg) 7%, transparent); opacity: 1; }
+  #title {
+    flex: 1 1 auto; min-width: 0; text-align: center; font-weight: 600; font-size: 14px;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; opacity: .9;
+  }
+  #pos { font-variant-numeric: tabular-nums; font-size: 12.5px; color: var(--muted); padding: 0 4px; white-space: nowrap; }
+
+  #stage { position: relative; flex: 1 1 auto; min-height: 0; overflow-y: auto; overflow-x: hidden; z-index: 1;
+    overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+  #doc { position: relative; margin: 0 auto; }
+
+  .row { position: absolute; left: 0; right: 0; display: flex; align-items: baseline; }
+  .row .n {
+    flex: 0 0 auto; width: var(--numw); text-align: right; padding-right: 10px;
+    color: var(--num); font-size: var(--numsize);
+    font-family: -apple-system, 'Helvetica Neue', Arial, sans-serif; font-variant-numeric: tabular-nums;
+    user-select: none; -webkit-user-select: none; line-height: normal;
+  }
+  .row .n.r { text-align: left; padding-right: 0; padding-left: 10px; }
+  .row .t { flex: 1 1 auto; white-space: pre; overflow: visible;
+    font-family: var(--txtfont); font-size: var(--txtsize); letter-spacing: var(--txtls); }
+  .row .t b, .row .t strong { font-weight: 700; }
+
+  #dimTop, #dimBot {
+    position: fixed; left: 0; width: 100%; background: var(--panel); opacity: var(--dimop);
+    pointer-events: none; z-index: 4; will-change: height, top;
+  }
+  #frame {
+    position: fixed; pointer-events: none; z-index: 6;
+    border: 2px solid var(--accent); border-radius: 9px;
+    box-shadow: 0 0 0 1px rgba(255,255,255,.35) inset;
+  }
+  [data-theme="eink"] #frame { box-shadow: none; }
+
+  #foot {
+    flex: 0 0 auto; display: flex; align-items: center; gap: 10px;
+    padding: 6px 10px calc(6px + env(safe-area-inset-bottom));
+    border-top: 1px solid var(--line); background: var(--bg); z-index: 20;
+  }
+  #foot .nav {
+    width: 46px; height: 40px; border-radius: 10px; font-size: 20px; line-height: 1;
+    display: inline-flex; align-items: center; justify-content: center;
+    border: 1px solid var(--line); flex: 0 0 auto;
+  }
+  #foot .nav:active { background: rgba(128,128,128,.18); }
+  .foot-mid { flex: 1 1 auto; min-width: 0; text-align: center; }
+  #footinfo { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .prog { height: 3px; border-radius: 3px; background: var(--line); overflow: hidden; margin-top: 5px; }
+  .prog i { display: block; height: 100%; width: 0%; background: var(--accent); transition: width .18s; }
+
+  /* ---------------- шторка настроек ---------------- */
+  .sheet { position: fixed; inset: 0; z-index: 40; display: flex; justify-content: flex-end; }
+  .sheet-bg { position: absolute; inset: 0; background: rgba(0,0,0,.28); }
+  .sheet-card {
+    position: relative; width: min(400px, 100%); height: 100%; background: var(--bg);
+    border-left: 1px solid var(--line); display: flex; flex-direction: column;
+    box-shadow: -12px 0 40px rgba(0,0,0,.12);
+  }
+  .sheet-head { display: flex; align-items: center; justify-content: space-between; padding: 14px 16px; border-bottom: 1px solid var(--line); font-weight: 650; }
+  .sheet-head .icon { width: 36px; height: 36px; border-radius: 9px; font-size: 16px; opacity: .8;
+    display: inline-flex; align-items: center; justify-content: center; }
+  .sheet-head .icon:hover { background: rgba(128,128,128,.14); opacity: 1; }
+  .sheet-body { overflow: auto; padding: 8px 16px calc(24px + env(safe-area-inset-bottom)); }
+  .grp { padding: 12px 0; border-bottom: 1px solid var(--line); }
+  .grp:last-child { border-bottom: 0; }
+  .grp-t { font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin-bottom: 9px; }
+  .seg { display: flex; gap: 6px; flex-wrap: wrap; }
+  .seg button {
+    flex: 1 1 auto; padding: 8px 10px; border-radius: 9px; border: 1px solid var(--line);
+    font-size: 13.5px; white-space: nowrap;
+  }
+  .seg button.on { background: var(--fg); color: var(--bg); border-color: var(--fg); }
+  .rng { display: block; margin: 12px 0 4px; }
+  .rng span { display: flex; justify-content: space-between; font-size: 13.5px; margin-bottom: 6px; }
+  .rng i { color: var(--muted); font-style: normal; font-variant-numeric: tabular-nums; }
+  input[type="range"] { width: 100%; accent-color: var(--accent); }
+  .chk { display: flex; align-items: center; gap: 9px; padding: 7px 0; font-size: 14px; }
+  .chk input { width: 17px; height: 17px; accent-color: var(--accent); }
+  .keys { font-size: 13.5px; line-height: 2; color: var(--fg); }
+  .keys b { display: inline-block; min-width: 92px; color: var(--muted); font-weight: 500; }
+  .keys kbd { font: 12px/1 ui-monospace, Menlo, monospace; border: 1px solid var(--line); border-radius: 5px; padding: 2px 5px; }
+
+  #redBar {
+    position: fixed; z-index: 5; border-radius: 6px; pointer-events: none;
+    background: #d32f2f; box-shadow: 0 0 0 1px rgba(0,0,0,.08);
+  }
+  [data-theme="eink"] #redBar { background: #000; }
+
+  .row .t .fl { font-weight: 800; }
+  [data-fl="bold"] .row .t .fl { color: var(--fl-bold); }
+  [data-fl="mark"] .row .t .fl {
+    background: var(--fl-bg); color: var(--fl-fg);
+    border-radius: 3px; padding: 0 2px;
+  }
+
+  #veil { position: fixed; inset: 0; background: #000; opacity: 0; pointer-events: none; z-index: 30; }
+
+  .search-bar { display: flex; gap: 8px; margin: 6px 0 10px; }
+  .search-bar input {
+    flex: 1 1 auto; min-width: 0; padding: 11px 12px; border-radius: 10px;
+    border: 1px solid var(--line); background: var(--bg); color: var(--fg); font: inherit;
+  }
+  .search-info { font-size: 12.5px; color: var(--muted); margin-bottom: 6px; }
+  .list { font-size: 14px; }
+  .list .item {
+    display: flex; gap: 10px; align-items: baseline; padding: 10px 0;
+    border-bottom: 1px solid var(--line); cursor: pointer;
+  }
+  .list .item:hover { background: rgba(128,128,128,.06); }
+  .list .item .num { flex: 0 0 52px; color: var(--muted); font-variant-numeric: tabular-nums; font-size: 12.5px; }
+  .list .item .tx { flex: 1 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .list .item .tx b { font-weight: 700; }
+  .list .item .kill { flex: 0 0 auto; opacity: .55; font-size: 15px; padding: 0 4px; }
+  .list .item .kill:hover { opacity: 1; }
+  .list .empty { color: var(--muted); padding: 10px 0; }
+  .home-history { margin-top: 18px; text-align: left; }
+  .menu-btn { justify-content: flex-start; }
+
+  .lock {
+    position: fixed; inset: 0; z-index: 90; display: flex; align-items: center; justify-content: center;
+    padding: 24px; background: var(--bg);
+  }
+  .lock-card { width: min(420px, 100%); text-align: center; }
+  .lock-ico { font-size: 44px; line-height: 1; margin-bottom: 12px; }
+  .lock-t { font-size: 24px; font-weight: 650; letter-spacing: -.02em; }
+  .lock-s { color: var(--muted); font-size: 14px; line-height: 1.55; margin: 10px auto 20px; max-width: 340px; }
+  .lock-input {
+    width: 100%; min-width: 0; text-align: center;
+    font: 600 clamp(17px, 5vw, 23px)/1 ui-monospace, Menlo, Consolas, monospace;
+    letter-spacing: .08em; padding: 14px 8px; border-radius: 12px; border: 1.5px solid var(--line);
+    background: var(--bg); color: var(--fg); text-transform: uppercase;
+  }
+  .lock-input:focus { outline: none; border-color: var(--accent); }
+  .lock-err { color: #b91c1c; font-size: 13px; min-height: 18px; margin: 8px 0 6px; }
+  .lock-foot { color: var(--muted); font-size: 12px; line-height: 1.5; margin-top: 14px; }
+
+  .eula-text {
+    max-height: 46vh; overflow: auto; font-size: 13px; line-height: 1.6; color: var(--muted);
+    padding-right: 6px; margin: 12px 0 4px; text-align: left;
+  }
+  .eula-text b { color: var(--fg); }
+  .dlg { position: fixed; inset: 0; z-index: 55; display: flex; align-items: center; justify-content: center; padding: 20px; }
+  .dlg-bg { position: absolute; inset: 0; background: rgba(0,0,0,.42); }
+  .dlg-card {
+    position: relative; width: min(380px, 100%); background: var(--bg); color: var(--fg);
+    border-radius: 16px; padding: 22px 20px 16px; box-shadow: 0 24px 60px rgba(0,0,0,.35);
+    border: 1px solid var(--line);
+  }
+  .dlg-t { font-size: 18px; font-weight: 650; margin-bottom: 8px; line-height: 1.35; }
+  .dlg-t b { color: var(--accent); }
+  .dlg-s { font-size: 13.5px; color: var(--muted); line-height: 1.55; margin-bottom: 18px; }
+  .dlg-s b { color: var(--fg); }
+  .dlg-b { display: flex; gap: 10px; }
+  .dlg-b .btn { flex: 1 1 0; }
+
+  #toast {
+    position: fixed; left: 50%; bottom: 78px; transform: translateX(-50%);
+    background: var(--fg); color: var(--bg); padding: 9px 15px; border-radius: 10px;
+    font-size: 13.5px; z-index: 60; max-width: 86vw; text-align: center;
+    opacity: 0; transition: opacity .2s; pointer-events: none;
+  }
+  #toast.on { opacity: .95; }
+  #load {
+    position: fixed; inset: 0; z-index: 70; display: flex; align-items: center; justify-content: center;
+    background: rgba(250,248,244,.86);
+    background: color-mix(in srgb, var(--bg) 82%, transparent);
+  }
+  .spinner {
+    width: 26px; height: 26px; border-radius: 50%;
+    border: 3px solid var(--line); border-top-color: var(--accent);
+    animation: spin .8s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  [data-theme="eink"] .spinner { animation: none; border-top-color: var(--fg); }
+
+  /* плавная прокрутка */
+  #stage.smooth { scroll-behavior: smooth; }
+
+  @media (max-width: 560px) {
+    #pos { display: none; }
+    #bar .icon { width: 34px; }
+  }
+  @media (max-width: 400px) {
+    #bar { padding: 6px 6px; }
+    #bar .icon { width: 32px; font-size: 16px; }
+    #bm { display: none; }
+    #foot .nav { width: 44px; height: 42px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ==================== главный экран ==================== -->
+<section id="home">
+  <div class="home-inner">
+    <div class="brand">чтение по строке</div>
+    <h1>Строчка</h1>
+    <p class="lede">Окно-рамка идёт по тексту строка за строкой. Помогает удерживать взгляд на строке — при дислексии, дизартрии, после инсульта, при быстрой утомляемости глаз.</p>
+
+    <div class="drop" id="drop">
+      <div class="drop-ico">📖</div>
+      <div class="drop-t" id="dropTitle">Перетащите книгу сюда</div>
+      <div class="drop-s">файл остаётся на вашем устройстве</div>
+      <label class="btn primary" id="pick" for="file" role="button" tabindex="0">Выбрать файл</label>
+      <div class="formats">TXT · FB2 · EPUB · DOCX · HTML · PDF</div>
+    </div>
+
+    <div class="home-row">
+      <button class="btn ghost" id="demo">Пример текста</button>
+      <button class="btn ghost" id="howto">Как читать</button>
+    </div>
+
+    <div id="homeHistory" class="home-history hidden">
+      <div class="grp-t" style="text-align:left">Продолжить чтение</div>
+      <div id="homeHistoryList" class="list"></div>
+    </div>
+
+    <div class="home-foot">
+      <kbd>↓</kbd> / <kbd>↑</kbd> — следующая и предыдущая строка,<br>
+      двухпальцевый жест на тачпаде тоже листает по строке.
+    </div>
+  </div>
+</section>
+
+<!-- ==================== читалка ==================== -->
+<section id="reader" class="hidden">
+  <header id="bar">
+    <button class="icon" id="back" title="Другая книга">←</button>
+    <div id="title">Книга</div>
+    <div id="pos">—</div>
+    <button class="icon" id="searchBtn" title="Поиск по тексту">🔍</button>
+    <button class="icon" id="bm" title="Закладка">☆</button>
+    <button class="icon" id="set" title="Настройки">⚙</button>
+    <button class="icon" id="menuBtn" title="Меню">☰</button>
+  </header>
+
+  <div id="stage">
+    <div id="doc"></div>
+  </div>
+
+  <footer id="foot">
+    <button class="nav" id="prev" title="Предыдущая строка">◀</button>
+    <div class="foot-mid">
+      <div id="footinfo">—</div>
+      <div class="prog"><i id="progbar"></i></div>
+    </div>
+    <button class="nav" id="next" title="Следующая строка">▶</button>
+  </footer>
+
+  <div id="redBar" class="hidden"></div>
+  <div id="veil"></div>
+  <div id="dimTop"></div>
+  <div id="dimBot"></div>
+  <div id="frame"></div>
+</section>
+
+<!-- ==================== настройки ==================== -->
+<div class="sheet hidden" id="sheet" role="dialog" aria-modal="true">
+  <div class="sheet-bg" id="sheetBg"></div>
+  <div class="sheet-card">
+    <div class="sheet-head"><span>Настройки</span><button class="icon" id="sheetClose">✕</button></div>
+    <div class="sheet-body">
+      <div class="grp">
+        <div class="grp-t">Экран</div>
+        <label class="rng"><span>Яркость <i id="lbl-bright">100%</i></span>
+          <input type="range" id="rng-bright" min="25" max="100" step="1"></label>
+      </div>
+
+      <div class="grp">
+        <div class="grp-t">Оформление</div>
+        <div class="seg" data-key="theme">
+          <button data-val="light">День</button>
+          <button data-val="sepia">Сепия</button>
+          <button data-val="night">Ночь</button>
+          <button data-val="eink">E-ink</button>
+        </div>
+      </div>
+
+      <div class="grp">
+        <div class="grp-t">Шрифт</div>
+        <div class="seg" data-key="font">
+          <button data-val="serif">С засечками</button>
+          <button data-val="sans">Без засечек</button>
+          <button data-val="mono">Моно</button>
+        </div>
+        <label class="rng"><span>Размер текста <i id="lbl-size">21</i></span>
+          <input type="range" id="rng-size" min="14" max="44" step="1"></label>
+        <label class="rng"><span>Между строками <i id="lbl-lh">1.75</i></span>
+          <input type="range" id="rng-lh" min="1.2" max="2.8" step="0.05"></label>
+        <label class="rng"><span>Расстояние между буквами <i id="lbl-ls">0</i></span>
+          <input type="range" id="rng-ls" min="0" max="3" step="0.1"></label>
+        <label class="rng"><span>Ширина колонки <i id="lbl-width">760</i></span>
+          <input type="range" id="rng-width" min="420" max="1100" step="20"></label>
+      </div>
+
+      <div class="grp">
+        <div class="grp-t">Для занятий</div>
+        <label class="chk"><input type="checkbox" id="chk-just"> Ровный край (по ширине)</label>
+        <label class="chk"><input type="checkbox" id="chk-red"> Красная полоса слева</label>
+        <label class="rng"><span>Ширина полосы <i id="lbl-redw">16</i></span>
+          <input type="range" id="rng-redw" min="4" max="40" step="2"></label>
+        <div class="grp-t" style="margin-top:12px">Первые буквы слов</div>
+        <div class="seg" data-key="firstLetter">
+          <button data-val="off">Выкл</button>
+          <button data-val="bold">Жирные</button>
+          <button data-val="mark">Заливка</button>
+        </div>
+      </div>
+
+      <div class="grp">
+        <div class="grp-t">Рамка для чтения</div>
+        <label class="rng"><span>Высота рамки, строк <i id="lbl-frame">1</i></span>
+          <input type="range" id="rng-frame" min="1" max="8" step="1"></label>
+        <label class="rng"><span>Затемнение остального <i id="lbl-dim">78%</i></span>
+          <input type="range" id="rng-dim" min="0" max="100" step="1"></label>
+        <label class="chk"><input type="checkbox" id="chk-nums"> Номера строк по краям</label>
+        <label class="chk"><input type="checkbox" id="chk-dimMargins"> Затемнять и поля с номерами</label>
+        <label class="chk"><input type="checkbox" id="chk-smooth"> Плавная прокрутка</label>
+      </div>
+
+      <div class="grp">
+        <div class="grp-t">На электронной книге</div>
+        <div id="lanInfo" style="font-size:13.5px;line-height:1.6;color:var(--muted)">Проверяю адрес…</div>
+      </div>
+
+      <div class="grp">
+        <div class="grp-t">Закладки</div>
+        <div id="bmList" style="font-size:13.5px;color:var(--muted)">Пока пусто</div>
+        <button class="btn wide" id="bmAdd">Поставить закладку на этой строке</button>
+      </div>
+
+      <div class="grp">
+        <button class="btn wide ghost" id="reset">Сбросить настройки</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== меню ==================== -->
+<div class="sheet hidden" id="menuSheet" role="dialog" aria-modal="true">
+  <div class="sheet-bg" data-close></div>
+  <div class="sheet-card">
+    <div class="sheet-head"><span>Меню</span><button class="icon" data-close>✕</button></div>
+    <div class="sheet-body">
+      <div class="grp"><button class="btn wide menu-btn" id="mToc">Содержание (главы)</button></div>
+      <div class="grp"><button class="btn wide menu-btn" id="mPages">Страницы</button></div>
+      <div class="grp"><button class="btn wide menu-btn" id="mSearch">Поиск по тексту</button></div>
+      <div class="grp"><button class="btn wide menu-btn" id="mBm">Закладки</button></div>
+      <div class="grp"><button class="btn wide menu-btn" id="mHistory">История чтения</button></div>
+      <div class="grp"><button class="btn wide menu-btn" id="mSettings">Настройки</button></div>
+      <div class="grp"><button class="btn wide ghost menu-btn" id="mHelp">Как читать</button></div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== поиск ==================== -->
+<div class="sheet hidden" id="searchSheet" role="dialog" aria-modal="true">
+  <div class="sheet-bg" data-close></div>
+  <div class="sheet-card">
+    <div class="sheet-head"><span>Поиск по тексту</span><button class="icon" data-close>✕</button></div>
+    <div class="sheet-body">
+      <div class="search-bar">
+        <input type="search" id="searchInput" placeholder="слово или фраза" autocomplete="off" autocorrect="off">
+        <button class="btn primary" id="searchGo">Найти</button>
+      </div>
+      <div class="search-info" id="searchInfo"></div>
+      <div id="searchList" class="list"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== содержание ==================== -->
+<div class="sheet hidden" id="tocSheet" role="dialog" aria-modal="true">
+  <div class="sheet-bg" data-close></div>
+  <div class="sheet-card">
+    <div class="sheet-head"><span>Содержание</span><button class="icon" data-close>✕</button></div>
+    <div class="sheet-body"><div id="tocList" class="list"></div></div>
+  </div>
+</div>
+
+<!-- ==================== страницы ==================== -->
+<div class="sheet hidden" id="pageSheet" role="dialog" aria-modal="true">
+  <div class="sheet-bg" data-close></div>
+  <div class="sheet-card">
+    <div class="sheet-head"><span>Страница</span><button class="icon" data-close>✕</button></div>
+    <div class="sheet-body">
+      <div id="pageBig" style="text-align:center;font-size:26px;font-weight:650;padding:8px 0 2px">1</div>
+      <div id="pageOf" style="text-align:center;color:var(--muted);font-size:13px;margin-bottom:10px">из 1</div>
+      <input type="range" id="pageRange" min="1" max="1" value="1" style="width:100%">
+      <div class="home-row" style="margin-top:14px">
+        <button class="btn ghost" id="pageFirst">В начало</button>
+        <button class="btn ghost" id="pageLast">В конец</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== история ==================== -->
+<div class="sheet hidden" id="historySheet" role="dialog" aria-modal="true">
+  <div class="sheet-bg" data-close></div>
+  <div class="sheet-card">
+    <div class="sheet-head"><span>История чтения</span><button class="icon" data-close>✕</button></div>
+    <div class="sheet-body">
+      <div id="historyList" class="list"></div>
+      <button class="btn wide ghost" id="historyClear">Очистить историю</button>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== справка ==================== -->
+<div class="sheet hidden" id="helpSheet" role="dialog" aria-modal="true">
+  <div class="sheet-bg" id="helpBg"></div>
+  <div class="sheet-card">
+    <div class="sheet-head"><span>Как читать</span><button class="icon" id="helpClose">✕</button></div>
+    <div class="sheet-body">
+      <div class="grp">
+        <div class="grp-t">Строка за строкой</div>
+        <div class="keys">
+          <b><kbd>↓</kbd> <kbd>→</kbd></b> следующая строка<br>
+          <b><kbd>↑</kbd> <kbd>←</kbd></b> предыдущая строка<br>
+          <b><kbd>Пробел</kbd></b> следующая строка<br>
+          <b><kbd>Shift</kbd>+<kbd>Пробел</kbd></b> предыдущая<br>
+          <b><kbd>PgDn</kbd> / <kbd>PgUp</kbd></b> через страницу<br>
+          <b><kbd>Home</kbd> / <kbd>End</kbd></b> начало / конец<br>
+          <b>тачпад</b> два пальца вверх/вниз<br>
+          <b>свайп</b> по экрану ридера<br>
+          <b>тап по строке</b> сразу перейти к ней
+        </div>
+      </div>
+      <div class="grp">
+        <div class="grp-t">Рамка</div>
+        <div class="keys">
+          <b><kbd>+</kbd> / <kbd>-</kbd></b> выше / ниже рамка<br>
+          <b><kbd>0</kbd></b> затемнение: вкл/выкл<br>
+          <b><kbd>N</kbd></b> номера строк вкл/выкл<br>
+          <b><kbd>G</kbd></b> перейти к строке по номеру<br>
+          <b><kbd>M</kbd></b> поставить закладку<br>
+          <b><kbd>/</kbd> или <kbd>Ctrl</kbd>+<kbd>F</kbd></b> поиск по тексту<br>
+          <b><kbd>Esc</kbd></b> закрыть окна
+        </div>
+      </div>
+      <div class="grp">
+        <div class="grp-t">Начать с любого места</div>
+        <div class="keys">
+          <b>🔍 поиск</b> слово или фраза по всему тексту,<br>
+          &nbsp;&nbsp;тап по находке — сразу к ней; <kbd>Enter</kbd> — следующая<br>
+          <b>☰ → Содержание</b> главы книги (или страницы, если глав нет)<br>
+          <b>☰ → Страницы</b> ползунок по страницам<br>
+          <b>☰ → История</b> всё, что открывали раньше — можно продолжить
+        </div>
+      </div>
+
+      <div class="grp">
+        <div class="grp-t">Место в книге</div>
+        <div style="font-size:13.5px;line-height:1.7;color:var(--muted)">
+          Место запоминается для каждого файла отдельно и сохраняется сразу —
+          даже если программу закрыть или она вылетит, при следующем открытии
+          рамка встанет на ту же строку.
+        </div>
+      </div>
+
+      <div class="grp">
+        <div class="grp-t">Что открывается</div>
+        <div style="font-size:13.5px;line-height:1.7;color:var(--muted)">
+          TXT, FB2 (в том числе в ZIP), EPUB, DOCX, HTML, MD и PDF.<br>
+          Файлы не загружаются в интернет — всё происходит на устройстве.
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="bootErr" style="display:none;position:fixed;inset:auto 12px 12px 12px;z-index:99;
+  background:#7f1d1d;color:#fff;padding:12px 14px;border-radius:10px;font:13px/1.5 -apple-system,Arial,sans-serif;
+  white-space:pre-wrap;max-height:50vh;overflow:auto"></div>
+
+<!-- окно «продолжить?» -->
+<div id="resumeDlg" class="dlg hidden" role="dialog" aria-modal="true">
+  <div class="dlg-bg"></div>
+  <div class="dlg-card">
+    <div class="dlg-t">Продолжить со строки <b id="resumeNum">1</b>?</div>
+    <div class="dlg-s">Эта книга уже открывалась. Вы остановились на строке
+      <b id="resumeNum2">1</b> из <span id="resumeTotal">1</span>.</div>
+    <div class="dlg-b">
+      <button class="btn ghost" id="resumeNo">Нет</button>
+      <button class="btn primary" id="resumeYes">Да</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+<div id="load" class="hidden"><div class="spinner"></div></div>
+
+<input type="file" id="file" class="vh">
+
+<script>
+  window.__chitalkaErr = function (msg) {
+    var b = document.getElementById('bootErr');
+    if (!b) return;
+    b.style.display = 'block';
+    b.textContent = 'Не удалось запустить программу:\n' + msg +
+      '\n\nНапишите этот текст, и мы поправим.';
+  };
+  window.addEventListener('error', function (e) {
+    window.__chitalkaErr((e && e.message ? e.message : 'неизвестная ошибка') +
+      (e && e.filename ? '\n' + e.filename + ':' + e.lineno : ''));
+  });
+</script>
+<script>
+/* Минимальный Promise — для старых браузеров ридеров */
+(function () {
+  if (window.Promise) return;
+  function P(executor) {
+    var self = this;
+    self._state = 0; self._value = undefined; self._cbs = [];
+    function doResolve(v) { resolvePromise(self, v); }
+    function doReject(v) { settle(self, 2, v); }
+    try { executor(doResolve, doReject); } catch (e) { doReject(e); }
+  }
+  function resolvePromise(p, v) {
+    if (p._state) return;
+    if (v && (typeof v === 'object' || typeof v === 'function') && typeof v.then === 'function') {
+      var called = false;
+      try {
+        v.then(function (x) { if (!called) { called = true; resolvePromise(p, x); } },
+               function (e) { if (!called) { called = true; settle(p, 2, e); } });
+      } catch (e) { if (!called) { called = true; settle(p, 2, e); } }
+      return;
+    }
+    settle(p, 1, v);
+  }
+  function settle(p, state, value) {
+    if (p._state) return;
+    p._state = state; p._value = value;
+    setTimeout(function () { flush(p); }, 0);
+  }
+  function flush(p) {
+    var cbs = p._cbs; p._cbs = [];
+    for (var i = 0; i < cbs.length; i++) {
+      (function (cb) {
+        var handler = p._state === 1 ? cb.ok : cb.fail;
+        if (typeof handler !== 'function') {
+          if (p._state === 1) resolvePromise(cb.next, p._value);
+          else settle(cb.next, 2, p._value);
+          return;
+        }
+        try { resolvePromise(cb.next, handler(p._value)); }
+        catch (e) { settle(cb.next, 2, e); }
+      })(cbs[i]);
+    }
+  }
+  P.prototype.then = function (ok, fail) {
+    var self = this, next = new P(function () {});
+    self._cbs.push({ ok: ok, fail: fail, next: next });
+    if (self._state) setTimeout(function () { flush(self); }, 0);
+    return next;
+  };
+  P.prototype['catch'] = function (fail) { return this.then(null, fail); };
+  P.resolve = function (v) { return new P(function (res) { res(v); }); };
+  P.reject = function (v) { return new P(function (_, rej) { rej(v); }); };
+  P.all = function (arr) {
+    return new P(function (resolve, reject) {
+      var out = [], left = arr.length;
+      if (!left) return resolve(out);
+      for (var k = 0; k < arr.length; k++) {
+        (function (idx) {
+          P.resolve(arr[idx]).then(function (v) { out[idx] = v; if (--left === 0) resolve(out); }, reject);
+        })(k);
+      }
+    });
+  };
+  window.Promise = P;
+})();
+</script>
+<script>
+/* =============================================================
+   Парсеры файлов для «Читалки с рамкой».
+   Без внешних библиотек: работают в старых браузерах и в Node.
+   Результат: { title, paragraphs: [ [ {t: 'текст', b: true|false}, ... ], ... ] }
+   ============================================================= */
+(function (root) {
+  'use strict';
+
+  var P = {};
+
+  /* ---------------------------------------------------------- байты */
+  function readU16(b, p) { return b[p] | (b[p + 1] << 8); }
+  function readU32(b, p) {
+    return (b[p] | (b[p + 1] << 8) | (b[p + 2] << 16) | (b[p + 3] << 24)) >>> 0;
+  }
+
+  /* ---------------------------------------------------------- cp1251 */
+  var CP1251_HIGH =
+    '\u0402\u0403\u201A\u0453\u201E\u2026\u2020\u2021\u20AC\u2030\u0409\u2039\u040A\u040C\u040B\u040F' +
+    '\u0452\u2018\u2019\u201C\u201D\u2022\u2013\u2014\u0000\u2122\u0459\u203A\u045A\u045C\u045B\u045F' +
+    '\u00A0\u040E\u045E\u0408\u00A4\u0490\u00A6\u00A7\u0401\u00A9\u0404\u00AB\u00AC\u00AD\u00AE\u0407' +
+    '\u00B0\u00B1\u0406\u0456\u0491\u00B5\u00B6\u00B7\u0451\u2116\u0454\u00BB\u0458\u0405\u0455\u0457' +
+    '\u0410\u0411\u0412\u0413\u0414\u0415\u0416\u0417\u0418\u0419\u041A\u041B\u041C\u041D\u041E\u041F' +
+    '\u0420\u0421\u0422\u0423\u0424\u0425\u0426\u0427\u0428\u0429\u042A\u042B\u042C\u042D\u042E\u042F' +
+    '\u0430\u0431\u0432\u0433\u0434\u0435\u0436\u0437\u0438\u0439\u043A\u043B\u043C\u043D\u043E\u043F' +
+    '\u0440\u0441\u0442\u0443\u0444\u0445\u0446\u0447\u0448\u0449\u044A\u044B\u044C\u044D\u044E\u044F';
+
+  function decodeCp1251(bytes) {
+    var out = '', i, c;
+    for (i = 0; i < bytes.length; i++) {
+      c = bytes[i];
+      out += c < 128 ? String.fromCharCode(c) : CP1251_HIGH.charAt(c - 128);
+    }
+    return out;
+  }
+
+  function decodeUtf16(bytes, littleEndian) {
+    var out = '', i, c;
+    for (i = 0; i + 1 < bytes.length; i += 2) {
+      c = littleEndian ? (bytes[i] | (bytes[i + 1] << 8)) : ((bytes[i] << 8) | bytes[i + 1]);
+      out += String.fromCharCode(c);
+    }
+    return out;
+  }
+
+  function utf8Valid(bytes) {
+    var i = 0, n = bytes.length, c, need, j;
+    while (i < n) {
+      c = bytes[i++];
+      if (c < 0x80) continue;
+      if (c >= 0xC2 && c <= 0xDF) need = 1;
+      else if (c >= 0xE0 && c <= 0xEF) need = 2;
+      else if (c >= 0xF0 && c <= 0xF4) need = 3;
+      else return false;
+      for (j = 0; j < need; j++) {
+        if (i >= n) return false;
+        if ((bytes[i] & 0xC0) !== 0x80) return false;
+        i++;
+      }
+    }
+    return true;
+  }
+
+  function decodeUtf8(bytes) {
+    if (root.TextDecoder) {
+      try { return new root.TextDecoder('utf-8').decode(bytes); } catch (e) { /* ниже вручную */ }
+    }
+    var out = '', i = 0, n = bytes.length, c, c2, c3, c4;
+    while (i < n) {
+      c = bytes[i++];
+      if (c < 0x80) { out += String.fromCharCode(c); }
+      else if (c >= 0xC0 && c < 0xE0) {
+        c2 = bytes[i++] & 0x3F;
+        out += String.fromCharCode(((c & 0x1F) << 6) | c2);
+      } else if (c >= 0xE0 && c < 0xF0) {
+        c2 = bytes[i++] & 0x3F; c3 = bytes[i++] & 0x3F;
+        out += String.fromCharCode(((c & 0x0F) << 12) | (c2 << 6) | c3);
+      } else if (c >= 0xF0) {
+        c2 = bytes[i++] & 0x3F; c3 = bytes[i++] & 0x3F; c4 = bytes[i++] & 0x3F;
+        var cp = (((c & 0x07) << 18) | (c2 << 12) | (c3 << 6) | c4) - 0x10000;
+        out += String.fromCharCode(0xD800 + (cp >> 10), 0xDC00 + (cp & 0x3FF));
+      }
+    }
+    return out;
+  }
+
+  /** Определяет кодировку по BOM и структуре байтов. */
+  P.decodeBytes = function (bytes) {
+    if (bytes.length > 2 && bytes[0] === 0xEF && bytes[1] === 0xBB && bytes[2] === 0xBF) {
+      return decodeUtf8(bytes.subarray(3));
+    }
+    if (bytes.length > 1 && bytes[0] === 0xFF && bytes[1] === 0xFE) {
+      return decodeUtf16(bytes.subarray(2), true);
+    }
+    if (bytes.length > 1 && bytes[0] === 0xFE && bytes[1] === 0xFF) {
+      return decodeUtf16(bytes.subarray(2), false);
+    }
+    // много нулей подряд — почти наверняка UTF-16BE/LE без BOM
+    if (bytes.length > 8) {
+      var zerosOdd = 0, zerosEven = 0, lim = Math.min(bytes.length, 4000), k;
+      for (k = 0; k < lim; k++) {
+        if (bytes[k] === 0) { if (k % 2) zerosOdd++; else zerosEven++; }
+      }
+      if (zerosEven > lim * 0.3 && zerosOdd < lim * 0.05) return decodeUtf16(bytes, false);
+      if (zerosOdd > lim * 0.3 && zerosEven < lim * 0.05) return decodeUtf16(bytes, true);
+    }
+    if (utf8Valid(bytes)) return decodeUtf8(bytes);
+    return decodeCp1251(bytes);
+  };
+
+  /* ---------------------------------------------------------- inflate */
+
+  function buildHuffman(lengths) {
+    var counts = new Array(16), offs = new Array(16), symbols = [], i, len, sum = 0;
+    for (i = 0; i < 16; i++) counts[i] = 0;
+    for (i = 0; i < lengths.length; i++) counts[lengths[i]]++;
+    counts[0] = 0;
+    for (i = 1; i < 16; i++) { offs[i] = sum; sum += counts[i]; }
+    for (i = 0; i < lengths.length; i++) {
+      len = lengths[i];
+      if (len) symbols[offs[len]++] = i;
+    }
+    return { counts: counts, symbols: symbols };
+  }
+
+  var LEN_BASE = [3, 4, 5, 6, 7, 8, 9, 10, 11, 13, 15, 17, 19, 23, 27, 31, 35, 43, 51, 59, 67, 83, 99, 115, 131, 163, 195, 227, 258];
+  var LEN_EXTRA = [0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 3, 4, 4, 4, 4, 5, 5, 5, 5, 0];
+  var DIST_BASE = [1, 2, 3, 4, 5, 7, 9, 13, 17, 25, 33, 49, 65, 97, 129, 193, 257, 385, 513, 769, 1025, 1537, 2049, 3073, 4097, 6145, 8193, 12289, 16385, 24577];
+  var DIST_EXTRA = [0, 0, 0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 7, 7, 8, 8, 9, 9, 10, 10, 11, 11, 12, 12, 13, 13];
+  var CODE_ORDER = [16, 17, 18, 0, 8, 7, 9, 6, 10, 5, 11, 4, 12, 3, 13, 2, 14, 1, 15];
+
+  /** Распаковка «сырого» DEFLATE (RFC 1951). */
+  function inflateRaw(input) {
+    var pos = 0, bitbuf = 0, bitcnt = 0;
+    var out = new Uint8Array(Math.max(1024, input.length * 4));
+    var outLen = 0;
+
+    function ensure(n) {
+      if (outLen + n <= out.length) return;
+      var next = new Uint8Array(Math.max(out.length * 2, outLen + n + 1024));
+      next.set(out.subarray(0, outLen));
+      out = next;
+    }
+    function bits(n) {
+      while (bitcnt < n) {
+        if (pos >= input.length) throw new Error('deflate: конец данных');
+        bitbuf |= input[pos++] << bitcnt;
+        bitcnt += 8;
+      }
+      var v = bitbuf & ((1 << n) - 1);
+      bitbuf >>>= n;
+      bitcnt -= n;
+      return v;
+    }
+    function decodeSym(h) {
+      var code = 0, first = 0, index = 0, len, count;
+      for (len = 1; len < 16; len++) {
+        code |= bits(1);
+        count = h.counts[len];
+        if (code - first < count) return h.symbols[index + (code - first)];
+        index += count;
+        first = (first + count) << 1;
+        code <<= 1;
+      }
+      throw new Error('deflate: битый код');
+    }
+
+    var fixedLit = null, fixedDist = null;
+
+    while (true) {
+      var last = bits(1);
+      var type = bits(2);
+      var i, len, dist;
+      if (type === 0) {
+        bitbuf = 0; bitcnt = 0;
+        if (pos + 4 > input.length) throw new Error('deflate: нет длины блока');
+        len = input[pos] | (input[pos + 1] << 8);
+        pos += 4;
+        ensure(len);
+        out.set(input.subarray(pos, pos + len), outLen);
+        outLen += len; pos += len;
+      } else if (type === 1) {
+        if (!fixedLit) {
+          var l = new Array(288), dl = new Array(30), k;
+          for (k = 0; k < 144; k++) l[k] = 8;
+          for (; k < 256; k++) l[k] = 9;
+          for (; k < 280; k++) l[k] = 7;
+          for (; k < 288; k++) l[k] = 8;
+          for (k = 0; k < 30; k++) dl[k] = 5;
+          fixedLit = buildHuffman(l);
+          fixedDist = buildHuffman(dl);
+        }
+        while (true) {
+          var sym = decodeSym(fixedLit);
+          if (sym < 256) { ensure(1); out[outLen++] = sym; }
+          else if (sym === 256) break;
+          else {
+            var li = sym - 257;
+            len = LEN_BASE[li] + bits(LEN_EXTRA[li]);
+            var ds = decodeSym(fixedDist);
+            dist = DIST_BASE[ds] + bits(DIST_EXTRA[ds]);
+            ensure(len);
+            for (i = 0; i < len; i++) { out[outLen] = out[outLen - dist]; outLen++; }
+          }
+        }
+      } else if (type === 2) {
+        var hlit = bits(5) + 257;
+        var hdist = bits(5) + 1;
+        var hclen = bits(4) + 4;
+        var codeLens = new Array(19), j;
+        for (j = 0; j < 19; j++) codeLens[j] = 0;
+        for (j = 0; j < hclen; j++) codeLens[CODE_ORDER[j]] = bits(3);
+        var codeHuff = buildHuffman(codeLens);
+        var lens = new Array(hlit + hdist);
+        var n = 0, prev;
+        while (n < hlit + hdist) {
+          var s = decodeSym(codeHuff);
+          if (s < 16) { lens[n++] = s; }
+          else if (s === 16) {
+            if (n === 0) throw new Error('deflate: повтор без предыдущего');
+            prev = lens[n - 1];
+            var r = 3 + bits(2);
+            while (r--) lens[n++] = prev;
+          } else if (s === 17) {
+            var r2 = 3 + bits(3);
+            while (r2--) lens[n++] = 0;
+          } else {
+            var r3 = 11 + bits(7);
+            while (r3--) lens[n++] = 0;
+          }
+        }
+        var litH = buildHuffman(lens.slice(0, hlit));
+        var distH = buildHuffman(lens.slice(hlit, hlit + hdist));
+        while (true) {
+          var sy = decodeSym(litH);
+          if (sy < 256) { ensure(1); out[outLen++] = sy; }
+          else if (sy === 256) break;
+          else {
+            var li2 = sy - 257;
+            len = LEN_BASE[li2] + bits(LEN_EXTRA[li2]);
+            var ds2 = decodeSym(distH);
+            dist = DIST_BASE[ds2] + bits(DIST_EXTRA[ds2]);
+            ensure(len);
+            for (i = 0; i < len; i++) { out[outLen] = out[outLen - dist]; outLen++; }
+          }
+        }
+      } else {
+        throw new Error('deflate: неизвестный тип блока');
+      }
+      if (last) break;
+    }
+    return out.subarray(0, outLen);
+  }
+
+  var hasDS = false;
+  try {
+    if (typeof root.DecompressionStream === 'function') {
+      new root.DecompressionStream('deflate-raw'); // проверка поддержки deflate-raw
+      hasDS = true;
+    }
+  } catch (e) { hasDS = false; }
+
+  function inflateAsync(bytes) {
+    if (hasDS && root.Response && root.Blob) {
+      try {
+        var stream = new root.Blob([bytes]).stream().pipeThrough(new root.DecompressionStream('deflate-raw'));
+        return new root.Response(stream).arrayBuffer().then(function (ab) {
+          return new Uint8Array(ab);
+        });
+      } catch (e) { /* падаем в синхронный путь */ }
+    }
+    return new Promise(function (resolve) { resolve(inflateRaw(bytes)); });
+  }
+
+  /* ---------------------------------------------------------- ZIP */
+
+  /** Читает оглавление ZIP, содержимое распаковывается по требованию. */
+  P.openZip = function (buf) {
+    var b = buf instanceof Uint8Array ? buf : new Uint8Array(buf);
+    var eocd = -1, i;
+    for (i = b.length - 22; i >= 0 && i >= b.length - 66000; i--) {
+      if (b[i] === 0x50 && b[i + 1] === 0x4B && b[i + 2] === 0x05 && b[i + 3] === 0x06) { eocd = i; break; }
+    }
+    if (eocd < 0) throw new Error('это не ZIP-архив');
+    var count = readU16(b, eocd + 10);
+    var dirOff = readU32(b, eocd + 16);
+    var entries = [], p = dirOff, nameLen, extraLen, commentLen, method, compSize, uncompSize, off, name;
+    for (i = 0; i < count && p + 46 <= b.length; i++) {
+      if (!(b[p] === 0x50 && b[p + 1] === 0x4B && b[p + 2] === 0x01 && b[p + 3] === 0x02)) break;
+      method = readU16(b, p + 10);
+      compSize = readU32(b, p + 20);
+      uncompSize = readU32(b, p + 24);
+      nameLen = readU16(b, p + 28);
+      extraLen = readU16(b, p + 30);
+      commentLen = readU16(b, p + 32);
+      off = readU32(b, p + 42);
+      name = decodeUtf8(b.subarray(p + 46, p + 46 + nameLen));
+      entries.push({
+        name: name,
+        method: method,
+        compSize: compSize,
+        uncompSize: uncompSize,
+        offset: off
+      });
+      p += 46 + nameLen + extraLen + commentLen;
+    }
+
+    function raw(entry) {
+      var lp = entry.offset;
+      if (!(b[lp] === 0x50 && b[lp + 1] === 0x4B && b[lp + 2] === 0x03 && b[lp + 3] === 0x04)) {
+        throw new Error('битый ZIP: нет локального заголовка ' + entry.name);
+      }
+      var ln = readU16(b, lp + 26), le = readU16(b, lp + 28);
+      var start = lp + 30 + ln + le;
+      return b.subarray(start, start + entry.compSize);
+    }
+
+    return {
+      entries: entries,
+      find: function (re) {
+        for (var k = 0; k < entries.length; k++) if (re.test(entries[k].name)) return entries[k];
+        return null;
+      },
+      findEnding: function (suffix) {
+        for (var k = 0; k < entries.length; k++) {
+          if (entries[k].name.toLowerCase().slice(-suffix.length) === suffix.toLowerCase()) return entries[k];
+        }
+        return null;
+      },
+      bytes: function (entry) {
+        var data = raw(entry);
+        if (entry.method === 0) return Promise.resolve(data);
+        if (entry.method === 8) return inflateAsync(data);
+        return Promise.reject(new Error('ZIP: метод сжатия ' + entry.method + ' не поддерживается'));
+      },
+      text: function (entry) {
+        return this.bytes(entry).then(function (d) { return P.decodeBytes(d); });
+      }
+    };
+  };
+
+  /* ---------------------------------------------------------- текст */
+
+  function tidy(s) {
+    return s.replace(/\u00AD/g, '')
+      .replace(/[\u200B\u200C\u200D\uFEFF]/g, '')
+      .replace(/\u00A0/g, ' ')
+      .replace(/[ \t]+/g, ' ')
+      .trim();
+  }
+
+  function runsFrom(text, bold) {
+    return text ? [{ t: text, b: !!bold }] : [];
+  }
+
+  function pushPara(list, runs) {
+    var txt = '';
+    var i;
+    for (i = 0; i < runs.length; i++) txt += runs[i].t;
+    if (tidy(txt).length === 0) return;
+    // подрезаем пробелы по краям первого/последнего фрагмента
+    var first = runs[0], last = runs[runs.length - 1];
+    var f = first.t.replace(/^\s+/, '');
+    var l = last.t.replace(/\s+$/, '');
+    if (first === last) runs = runsFrom(f.replace(/\s+$/, ''), first.b);
+    else {
+      runs = runs.slice();
+      runs[0] = { t: f, b: first.b };
+      runs[runs.length - 1] = { t: l, b: last.b };
+      runs = runs.filter(function (r) { return r.t.length > 0; });
+    }
+    if (runs.length) list.push(runs);
+  }
+
+  /** Разбивает плоский текст на абзацы. */
+  P.textToParagraphs = function (text, opts) {
+    opts = opts || {};
+    var raw = text.replace(/\r\n?/g, '\n');
+    var blocks = raw.split(/\n\s*\n/);
+    var paras = [], i, j;
+    var BULLET = /^\s*([-–—•*·]|\(?\d{1,3}[.)]|[А-ЯЁA-Z][).]|\(?[а-яa-z][).])\s+/;
+
+    for (i = 0; i < blocks.length; i++) {
+      var lines = blocks[i].split('\n');
+      var blockParas = [];
+      var cur = null;
+      for (j = 0; j < lines.length; j++) {
+        var line = tidy(lines[j]);
+        if (!line) continue;
+        var isBullet = BULLET.test(lines[j]) || BULLET.test(line);
+        if (cur === null || isBullet || opts.hardLines) {
+          if (cur) blockParas.push(cur);
+          cur = line;
+        } else {
+          // склеиваем перенос строки внутри абзаца
+          cur = cur.replace(/-$/, '') + (/-$/.test(cur) ? '' : ' ') + line;
+        }
+      }
+      if (cur) blockParas.push(cur);
+      for (j = 0; j < blockParas.length; j++) {
+        pushPara(paras, runsFrom(blockParas[j], false));
+      }
+    }
+    return paras;
+  };
+
+  /* ---------------------------------------------------------- HTML/FB2/EPUB */
+
+  var ENT = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ', mdash: '—', ndash: '–', laquo: '«', raquo: '»', hellip: '…', copy: '©', deg: '°', times: '×', shy: '' };
+
+  function decodeEntities(s) {
+    if (s.indexOf('&') < 0) return s;
+    return s.replace(/&(#x?[0-9a-fA-F]+|[a-zA-Z]+);/g, function (m, body) {
+      if (body.charAt(0) === '#') {
+        var code = body.charAt(1).toLowerCase() === 'x' ? parseInt(body.slice(2), 16) : parseInt(body.slice(1), 10);
+        if (isFinite(code) && code > 0) return String.fromCharCode(code);
+        return m;
+      }
+      var v = ENT[body.toLowerCase()];
+      return v === undefined ? m : v;
+    });
+  }
+
+  var BLOCK_TAGS = {
+    p: 1, div: 1, br: 1, li: 1, tr: 1, td: 1, th: 1, blockquote: 1, section: 1, article: 1,
+    h1: 1, h2: 1, h3: 1, h4: 1, h5: 1, h6: 1, title: 1, subtitle: 1, epigraph: 1, cite: 1,
+    'empty-line': 1, v: 1, text: 1, body: 1, table: 1, ul: 1, ol: 1, dl: 1, dt: 1, dd: 1, pre: 1
+  };
+  var BOLD_TAGS = { b: 1, strong: 1, h1: 1, h2: 1, h3: 1, h4: 1, h5: 1, h6: 1, th: 1 };
+  var HEADING_TAGS = { h1: 1, h2: 1, h3: 1, h4: 1, h5: 1, h6: 1, title: 1, subtitle: 1 };
+
+  /** Достаёт абзацы (с жирным) из HTML/XML-фрагмента. */
+  P.markupToParagraphs = function (src) {
+    src = src
+      .replace(/<!--[\s\S]*?-->/g, '')
+      .replace(/<(script|style|head|svg)\b[\s\S]*?<\/\1>/gi, '')
+      .replace(/<binary\b[\s\S]*?<\/binary>/gi, '');
+
+    var paras = [];
+    var cur = [];           // текущие фрагменты
+    var boldStack = [];
+    var bold = false;
+    var headingTag = null;
+    var re = /<(\/?)([a-zA-Z][a-zA-Z0-9:-]*)([^>]*?)(\/?)>|([^<]+)/g;
+    var m, tag, closing, selfClose, text;
+
+    function flush() {
+      if (cur.length) {
+        var before = paras.length;
+        pushPara(paras, cur);
+        if (paras.length > before && headingTag) paras[paras.length - 1].h = 1;
+        cur = [];
+      }
+    }
+    function addText(t) {
+      if (!t) return;
+      var collapsed = t.replace(/[\r\n\t]+/g, ' ').replace(/ {2,}/g, ' ');
+      if (!collapsed) return;
+      if (cur.length && cur[cur.length - 1].b === bold) {
+        cur[cur.length - 1].t += collapsed;
+      } else if (cur.length === 0 || cur[cur.length - 1].t.slice(-1) !== ' ' || collapsed.charAt(0) !== ' ') {
+        cur.push({ t: collapsed, b: bold });
+      } else {
+        cur.push({ t: collapsed.replace(/^ +/, ''), b: bold });
+      }
+    }
+
+    while ((m = re.exec(src)) !== null) {
+      if (m[5] !== undefined) {
+        addText(decodeEntities(m[5]));
+        continue;
+      }
+      tag = m[2].toLowerCase();
+      closing = m[1] === '/';
+      selfClose = m[4] === '/';
+
+      if (BLOCK_TAGS[tag]) {
+        flush();
+        if (HEADING_TAGS[tag]) {
+          if (selfClose) { /* пустой заголовок */ }
+          else if (closing) headingTag = null;
+          else headingTag = tag;
+        }
+        if (BOLD_TAGS[tag]) {
+          if (selfClose) { /* ничего */ }
+          else if (closing) bold = boldStack.pop() || false;
+          else { boldStack.push(bold); bold = true; }
+        }
+        continue;
+      }
+      if (BOLD_TAGS[tag]) {
+        if (selfClose) continue;
+        if (closing) bold = boldStack.pop() || false;
+        else { boldStack.push(bold); bold = true; }
+      }
+    }
+    flush();
+    return paras;
+  };
+
+  function xmlTag(html, tag) {
+    var m = html.match(new RegExp('<' + tag + '[^>]*>([\\s\\S]*?)</' + tag + '>', 'i'));
+    return m ? m[1] : '';
+  }
+
+  function stripTags(s) {
+    return tidy(decodeEntities(s.replace(/<[^>]+>/g, '')));
+  }
+
+  /* ---------------------------------------------------------- FB2 */
+
+  function parseFb2(text) {
+    var title = stripTags(xmlTag(xmlTag(text, 'title-info') || '', 'book-title')) || 'Книга';
+    var body = '';
+    var bodyRe = /<body\b[^>]*>([\s\S]*?)<\/body>/gi, mm;
+    while ((mm = bodyRe.exec(text)) !== null) body += mm[1] + '\n';
+    if (!body) body = text;
+    var paras = P.markupToParagraphs(body);
+    return { title: title, paragraphs: paras };
+  }
+
+  /* ---------------------------------------------------------- EPUB */
+
+  function parseEpub(zip) {
+    var containerEntry = zip.find(/META-INF\/container\.xml$/i);
+    var opfPath = null;
+    if (containerEntry) {
+      return zip.text(containerEntry).then(function (xml) {
+        var m = xml.match(/full-path\s*=\s*["']([^"']+)["']/i);
+        if (m) opfPath = m[1];
+        return loadOpf();
+      });
+    }
+
+    function loadOpf() {
+      var opfEntry = opfPath ? zip.find(new RegExp(opfPath.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '$', 'i')) : null;
+      if (!opfEntry) opfEntry = zip.find(/\.opf$/i);
+      if (!opfEntry) throw new Error('EPUB: не найден .opf');
+      var base = opfEntry.name.replace(/[^/]+$/, '');
+      return zip.text(opfEntry).then(function (opf) {
+        var title = stripTags(xmlTag(opf, 'dc:title') || xmlTag(opf, 'title')) || 'Книга';
+        var manifest = {};
+        var itemRe = /<item\b([^>]*)>/gi, im;
+        while ((im = itemRe.exec(opf)) !== null) {
+          var attrs = im[1];
+          var id = (attrs.match(/\bid\s*=\s*["']([^"']+)["']/i) || [])[1];
+          var href = (attrs.match(/\bhref\s*=\s*["']([^"']+)["']/i) || [])[1];
+          var type = (attrs.match(/\bmedia-type\s*=\s*["']([^"']+)["']/i) || [])[1] || '';
+          if (id && href && /x?html/i.test(type)) manifest[id] = href;
+        }
+        var order = [];
+        var spine = xmlTag(opf, 'spine');
+        var refRe = /<itemref\b([^>]*)>/gi, rm;
+        while ((rm = refRe.exec(spine)) !== null) {
+          var idref = (rm[1].match(/\bidref\s*=\s*["']([^"']+)["']/i) || [])[1];
+          if (idref && manifest[idref]) order.push(manifest[idref]);
+        }
+        if (!order.length) {
+          for (var k in manifest) if (manifest.hasOwnProperty(k)) order.push(manifest[k]);
+        }
+        var paras = [];
+        var chain = Promise.resolve();
+        order.forEach(function (href) {
+          chain = chain.then(function () {
+            var rel = decodeURIComponent(href);
+            var full = base + rel;
+            var entry = zip.find(new RegExp('(^|/)' + full.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '$', 'i')) ||
+                        zip.find(new RegExp(rel.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '$', 'i'));
+            if (!entry) return;
+            return zip.text(entry).then(function (xhtml) {
+              var bodyM = xhtml.match(/<body\b[^>]*>([\s\S]*)<\/body>/i);
+              var content = bodyM ? bodyM[1] : xhtml;
+              var part = P.markupToParagraphs(content);
+              for (var q = 0; q < part.length; q++) paras.push(part[q]);
+            });
+          });
+        });
+        return chain.then(function () { return { title: title, paragraphs: paras }; });
+      });
+    }
+
+    return loadOpf();
+  }
+
+  /* ---------------------------------------------------------- DOCX */
+
+  function parseDocx(zip) {
+    var entry = zip.findEnding('word/document.xml');
+    if (!entry) return Promise.reject(new Error('DOCX: нет word/document.xml'));
+    return zip.text(entry).then(function (xml) {
+      var paras = [];
+      var paraRe = /<w:p\b[^>]*>([\s\S]*?)<\/w:p>/gi, pm;
+      while ((pm = paraRe.exec(xml)) !== null) {
+        var body = pm[1];
+        var runs = [];
+        var runRe = /<w:r\b([^>]*)>([\s\S]*?)<\/w:r>/gi, rm;
+        while ((rm = runRe.exec(body)) !== null) {
+          var rInner = rm[2];
+          var bold = /<w:b\s*\/>|<w:b\s+w:val="(1|true|on)"/i.test(rInner);
+          var text = '';
+          var tRe = /<w:t\b[^>]*>([\s\S]*?)<\/w:t>|<w:br\s*\/>|<w:tab\s*\/>/gi, tm;
+          while ((tm = tRe.exec(rInner)) !== null) {
+            if (tm[1] !== undefined) text += decodeEntities(tm[1]);
+            else if (/br/i.test(tm[0])) text += '\u0001';
+            else text += ' ';
+          }
+          if (text) runs.push({ t: text, b: bold });
+        }
+        var isHeading = /<w:pStyle\s+w:val="[^"]*(Heading|heading|Заголовок|Title)[^"]*"/.test(body);
+        var firstNew = paras.length;
+        // разрывы строк внутри абзаца — отдельные абзацы
+        var flat = runs.map(function (r) { return r.t; }).join('');
+        if (flat.indexOf('\u0001') >= 0) {
+          var pieces = [];
+          var acc = '';
+          var accRuns = [];
+          runs.forEach(function (r) {
+            var parts = r.t.split('\u0001');
+            for (var q = 0; q < parts.length; q++) {
+              if (q > 0) { accRuns.push({ t: acc, b: r.b }); pieces.push(accRuns); acc = ''; accRuns = []; }
+              acc += parts[q];
+              if (parts[q]) accRuns.push({ t: parts[q], b: r.b });
+            }
+          });
+          accRuns.push({ t: acc, b: false });
+          pieces.push(accRuns);
+          pieces.forEach(function (ps) { pushPara(paras, ps); });
+        } else {
+          pushPara(paras, runs);
+        }
+        if (isHeading) {
+          for (var z = firstNew; z < paras.length; z++) paras[z].h = 1;
+        }
+      }
+      return { title: null, paragraphs: paras };
+    });
+  }
+
+
+  /* ---------------------------------------------------------- PDF своими руками */
+  /* Разбор PDF без внешних библиотек: объекты, потоки, шрифты с ToUnicode,
+     операторы текста. Нужен, чтобы один HTML-файл открывал PDF на любом устройстве. */
+
+  function binToString(bytes) {
+    var s = '', i;
+    for (i = 0; i < bytes.length; i += 8192) {
+      s += String.fromCharCode.apply(null, bytes.subarray(i, i + 8192));
+    }
+    return s;
+  }
+
+  function stringToBin(str) {
+    var out = new Uint8Array(str.length), i;
+    for (i = 0; i < str.length; i++) out[i] = str.charCodeAt(i) & 0xFF;
+    return out;
+  }
+
+  function zlibInflate(bytes) {
+    var data = bytes;
+    if (data.length > 2 && (data[0] & 0x0F) === 8) data = data.subarray(2);
+    return inflateRaw(data);
+  }
+
+  function mapObjects(src) {
+    var objs = {}, re = /(\d+)\s+(\d+)\s+obj\b/g, m;
+    while ((m = re.exec(src)) !== null) {
+      var num = parseInt(m[1], 10);
+      var bodyStart = re.lastIndex;
+      var end = src.indexOf('endobj', bodyStart);
+      if (end < 0) break;
+      var body = src.slice(bodyStart, end);
+      var st = body.indexOf('stream');
+      if (st >= 0) {
+        var dict = body.slice(0, st);
+        var dataStart = bodyStart + st + 6;
+        if (src.charAt(dataStart) === '\r') dataStart++;
+        if (src.charAt(dataStart) === '\n') dataStart++;
+        var dataEnd = src.indexOf('endstream', dataStart);
+        var lenM = /\/Length\s+(\d+)(?!\s+\d+\s+R)/.exec(dict);
+        if (lenM) {
+          var L = parseInt(lenM[1], 10);
+          if (L > 0 && dataStart + L <= src.length) dataEnd = dataStart + L;
+        }
+        objs[num] = { dict: dict, start: dataStart, end: dataEnd };
+      } else {
+        objs[num] = { dict: body };
+      }
+      re.lastIndex = end + 6;
+    }
+    return objs;
+  }
+
+  function ascii85Decode(bytes) {
+    var out = [], i = 0, n = bytes.length, grp = [], v, k;
+    while (i < n) {
+      var c = bytes[i++];
+      if (c === 126) break;               // ~>
+      if (c <= 32) continue;
+      if (c === 122) { out.push(0, 0, 0, 0); continue; }   // z
+      if (c < 33 || c > 117) continue;
+      grp.push(c - 33);
+      if (grp.length === 5) {
+        v = 0;
+        for (k = 0; k < 5; k++) v = v * 85 + grp[k];
+        out.push((v >>> 24) & 255, (v >>> 16) & 255, (v >>> 8) & 255, v & 255);
+        grp = [];
+      }
+    }
+    if (grp.length > 1) {
+      var pad = 5 - grp.length;
+      while (grp.length < 5) grp.push(84);
+      v = 0;
+      for (k = 0; k < 5; k++) v = v * 85 + grp[k];
+      var b = [(v >>> 24) & 255, (v >>> 16) & 255, (v >>> 8) & 255, v & 255];
+      for (k = 0; k < 4 - pad; k++) out.push(b[k]);
+    }
+    return new Uint8Array(out);
+  }
+
+  function asciiHexDecode(bytes) {
+    var out = [], hi = -1, i;
+    for (i = 0; i < bytes.length; i++) {
+      var c = bytes[i], d = -1;
+      if (c >= 48 && c <= 57) d = c - 48;
+      else if (c >= 65 && c <= 70) d = c - 55;
+      else if (c >= 97 && c <= 102) d = c - 87;
+      else if (c === 62) break;
+      else continue;
+      if (hi < 0) hi = d; else { out.push((hi << 4) | d); hi = -1; }
+    }
+    if (hi >= 0) out.push(hi << 4);
+    return new Uint8Array(out);
+  }
+
+  function streamFilters(dict) {
+    var arr = /\/Filter\s*\[([^\]]*)\]/.exec(dict);
+    var names = [], re, m;
+    if (arr) {
+      re = /\/([A-Za-z0-9]+)/g;
+      while ((m = re.exec(arr[1])) !== null) names.push(m[1]);
+      return names;
+    }
+    var one = /\/Filter\s*\/([A-Za-z0-9]+)/.exec(dict);
+    if (one) names.push(one[1]);
+    return names;
+  }
+
+  function objStream(src, objs, num) {
+    var o = objs[num];
+    if (!o || o.start === undefined) return null;
+    var bytes = stringToBin(src.slice(o.start, o.end));
+    var filters = streamFilters(o.dict);
+    for (var i = 0; i < filters.length; i++) {
+      var f = filters[i];
+      try {
+        if (f === 'ASCII85Decode' || f === 'A85') bytes = ascii85Decode(bytes);
+        else if (f === 'FlateDecode' || f === 'Fl') bytes = zlibInflate(bytes);
+        else if (f === 'ASCIIHexDecode' || f === 'AHx') bytes = asciiHexDecode(bytes);
+        else if (f === 'DCTDecode') return null;
+      } catch (e) { return null; }
+    }
+    return binToString(bytes);
+  }
+
+  function refDict(src, objs, dict, key) {
+    var m = new RegExp('\\/' + key + '\\s+(\\d+)\\s+0\\s+R').exec(dict);
+    if (m) return (objs[parseInt(m[1], 10)] || {}).dict || '';
+    return dict;
+  }
+
+  /* --- CMaps: соответствие кодов глифов юникоду --- */
+
+  function hexToStr(hex) {
+    var out = '', i;
+    hex = hex.replace(/[^0-9A-Fa-f]/g, '');
+    for (i = 0; i + 3 < hex.length + 1; i += 4) {
+      var code = parseInt(hex.substr(i, 4), 16);
+      if (!isFinite(code)) break;
+      out += String.fromCharCode(code);
+    }
+    return out;
+  }
+
+  function parseCMap(src) {
+    var map = {}, m, re, entries, i;
+    if (!src) return map;
+    re = /beginbfchar([\s\S]*?)endbfchar/g;
+    while ((m = re.exec(src)) !== null) {
+      var pairRe = /<([0-9A-Fa-f]+)>\s*<([0-9A-Fa-f]*)>/g, p;
+      while ((p = pairRe.exec(m[1])) !== null) {
+        map[parseInt(p[1], 16)] = hexToStr(p[2]);
+      }
+    }
+    re = /beginbfrange([\s\S]*?)endbfrange/g;
+    while ((m = re.exec(src)) !== null) {
+      var body = m[1];
+      var rangeRe = /<([0-9A-Fa-f]+)>\s*<([0-9A-Fa-f]+)>\s*(?:<([0-9A-Fa-f]*)>|\[([\s\S]*?)\])/g, r;
+      while ((r = rangeRe.exec(body)) !== null) {
+        var lo = parseInt(r[1], 16), hi = parseInt(r[2], 16), k;
+        if (hi - lo > 65535 || hi < lo) continue;
+        if (r[3] !== undefined) {
+          var base = r[3];
+          var baseCode = parseInt(base.substr(0, 4) || '0', 16);
+          for (k = lo; k <= hi; k++) {
+            map[k] = hexToStr(base.length > 4
+              ? baseCode.toString(16).padStart(4, '0') + base.substr(4)
+              : (baseCode + (k - lo)).toString(16).padStart(4, '0'));
+          }
+        } else if (r[4] !== undefined) {
+          var items = [], ir = /<([0-9A-Fa-f]*)>/g, im;
+          while ((im = ir.exec(r[4])) !== null) items.push(hexToStr(im[1]));
+          for (k = lo; k <= hi && (k - lo) < items.length; k++) map[k] = items[k - lo];
+        }
+      }
+    }
+    return map;
+  }
+
+  function parseNumList(str) {
+    var out = [], re = /[-+]?\d*\.?\d+/g, m;
+    while ((m = re.exec(str)) !== null) out.push(parseFloat(m[0]));
+    return out;
+  }
+
+  function balancedSlice(str, from) {
+    var depth = 0, i;
+    for (i = from; i < str.length; i++) {
+      var c = str.charAt(i);
+      if (c === '[') depth++;
+      else if (c === ']') { depth--; if (depth === 0) return str.slice(from + 1, i); }
+    }
+    return '';
+  }
+
+  function fontDecoder(src, objs, fontNum) {
+    var o = objs[fontNum];
+    if (!o) return null;
+    var d = o.dict;
+    var two = /\/Subtype\s*\/Type0/.test(d) || /\/Identity-[HV]/.test(d);
+    var tu = /\/ToUnicode\s+(\d+)\s+0\s+R/.exec(d);
+    var cmap = null;
+    if (tu) {
+      var stream = objStream(src, objs, parseInt(tu[1], 10));
+      if (stream) cmap = parseCMap(stream);
+    }
+
+    var dec = { two: two, cmap: cmap, widths: null, first: 0, cidWidths: null, dw: 0 };
+
+    if (!two) {
+      var wi = d.indexOf('/Widths');
+      if (wi >= 0) {
+        var bracket = d.indexOf('[', wi);
+        if (bracket >= 0) {
+          dec.widths = parseNumList(balancedSlice(d, bracket));
+          var fc = /\/FirstChar\s+(\d+)/.exec(d);
+          dec.first = fc ? parseInt(fc[1], 10) : 0;
+        }
+      }
+    } else {
+      var dwm = /\/DW\s+([\d.]+)/.exec(d);
+      dec.dw = dwm ? parseFloat(dwm[1]) : 1000;
+      var desc = /\/DescendantFonts\s*\[\s*(\d+)\s+0\s+R/.exec(d);
+      var cdict = desc ? ((objs[parseInt(desc[1], 10)] || {}).dict || '') : d;
+      var wi2 = cdict.indexOf('/W');
+      if (wi2 >= 0) {
+        var b2 = cdict.indexOf('[', wi2);
+        if (b2 >= 0) {
+          var nums = parseNumList(balancedSlice(cdict, b2));
+          var map = {}, k = 0;
+          while (k < nums.length) {
+            var c1 = nums[k++];
+            if (c1 < 0) break;
+            // формат: c [w1 w2 ...]
+            if (k < nums.length && nums[k] < 0) { k++; continue; }
+            if (k < nums.length && nums[k] >= 0 && nums[k] <= 65535 && k + 1 < nums.length &&
+                nums[k + 1] !== undefined && nums[k + 1] >= 0 && nums[k + 1] <= 65535 &&
+                (k + 2 >= nums.length || nums[k + 2] > 1000 || nums[k + 2] < 0)) {
+              // c1 c2 w
+              var c2 = nums[k], w2 = nums[k + 1];
+              if (c2 >= c1 && c2 - c1 < 70000 && w2 > 0 && w2 < 10000) {
+                for (var cc = c1; cc <= c2; cc++) map[cc] = w2;
+                k += 2;
+                continue;
+              }
+            }
+            k += 1;
+          }
+          dec.cidWidths = map;
+        }
+      }
+    }
+    return dec;
+  }
+
+  function textWidth(bytes, dec, fontSize) {
+    var total = 0, i, code, wArray;
+    if (!dec) return bytes.length * fontSize * 0.5;
+    if (dec.two) {
+      for (i = 0; i + 1 < bytes.length; i += 2) {
+        code = (bytes[i] << 8) | bytes[i + 1];
+        wArray = dec.cidWidths && dec.cidWidths[code];
+        total += (wArray === undefined ? dec.dw : wArray) / 1000 * fontSize;
+      }
+    } else {
+      for (i = 0; i < bytes.length; i++) {
+        var w = dec.widths ? dec.widths[bytes[i] - dec.first] : undefined;
+        total += (w === undefined || isNaN(w) ? 500 : w) / 1000 * fontSize;
+      }
+    }
+    return total;
+  }
+
+  var WIN_ANSI = {
+    0x91: '\u2018', 0x92: '\u2019', 0x93: '\u201C', 0x94: '\u201D',
+    0x96: '\u2013', 0x97: '\u2014', 0x85: '\u2026', 0x95: '\u2022',
+    0xA0: ' ', 0xAB: '\u00AB', 0xBB: '\u00BB', 0xB0: '\u00B0', 0xB7: '\u00B7',
+    0xA9: '\u00A9', 0xAE: '\u00AE', 0xA7: '\u00A7'
+  };
+
+  function decodeBytesWithFont(bytes, dec) {
+    var out = '', i, code;
+    if (dec && dec.cmap && dec.cmap !== null) {
+      var step = dec.two ? 2 : 1;
+      for (i = 0; i + step <= bytes.length; i += step) {
+        code = step === 2 ? ((bytes[i] << 8) | bytes[i + 1]) : bytes[i];
+        var ch = dec.cmap[code];
+        if (ch !== undefined) out += ch;
+      }
+      if (out) return out;
+      if (dec.two) return '';
+    }
+    for (i = 0; i < bytes.length; i++) {
+      code = bytes[i];
+      if (code >= 32 && code < 127) out += String.fromCharCode(code);
+      else if (WIN_ANSI[code]) out += WIN_ANSI[code];
+      else if (code >= 192) out += String.fromCharCode(code);
+      else if (code === 10 || code === 13) out += ' ';
+    }
+    return out;
+  }
+
+  /* --- токенизация содержимого страницы --- */
+
+  function isDelim(c) {
+    return c === 40 || c === 41 || c === 60 || c === 62 || c === 91 || c === 93 ||
+           c === 123 || c === 125 || c === 47 || c === 37 || c <= 32;
+  }
+
+  function readLiteralString(src, start) {
+    var i = start + 1, depth = 1, out = [];
+    while (i < src.length) {
+      var c = src.charCodeAt(i);
+      if (c === 92) {
+        var nx = src.charAt(i + 1);
+        if (nx === 'n') { out.push(10); i += 2; }
+        else if (nx === 'r') { out.push(13); i += 2; }
+        else if (nx === 't') { out.push(9); i += 2; }
+        else if (nx === 'b') { out.push(8); i += 2; }
+        else if (nx === 'f') { out.push(12); i += 2; }
+        else if (nx >= '0' && nx <= '7') {
+          var oct = '', k = i + 1;
+          while (k < i + 4 && src.charAt(k) >= '0' && src.charAt(k) <= '7') { oct += src.charAt(k); k++; }
+          out.push(parseInt(oct, 8) & 0xFF);
+          i = k;
+        } else if (nx === '\n') { i += 2; }
+        else { out.push(nx.charCodeAt(0)); i += 2; }
+        continue;
+      }
+      if (c === 40) { depth++; out.push(40); i++; continue; }
+      if (c === 41) { depth--; i++; if (depth === 0) break; out.push(41); continue; }
+      out.push(c); i++;
+    }
+    return { bytes: out, end: i };
+  }
+
+  function tokenize(src) {
+    var toks = [], i = 0, n = src.length;
+    while (i < n) {
+      var c = src.charCodeAt(i);
+      if (c <= 32) { i++; continue; }
+      if (c === 37) { while (i < n && src.charCodeAt(i) !== 10 && src.charCodeAt(i) !== 13) i++; continue; }
+      if (c === 47) {
+        var j = i + 1;
+        while (j < n && !isDelim(src.charCodeAt(j))) j++;
+        toks.push({ t: 'name', v: src.slice(i + 1, j) });
+        i = j; continue;
+      }
+      if (c === 40) {
+        var str = readLiteralString(src, i);
+        toks.push({ t: 'str', v: str.bytes });
+        i = str.end; continue;
+      }
+      if (c === 60) {
+        if (src.charCodeAt(i + 1) === 60) { toks.push({ t: 'op', v: '<<' }); i += 2; continue; }
+        var j2 = src.indexOf('>', i);
+        if (j2 < 0) break;
+        var hex = src.slice(i + 1, j2).replace(/[^0-9A-Fa-f]/g, '');
+        if (hex.length % 2) hex += '0';
+        var arr = [];
+        for (var k = 0; k < hex.length; k += 2) arr.push(parseInt(hex.substr(k, 2), 16));
+        toks.push({ t: 'str', v: arr });
+        i = j2 + 1; continue;
+      }
+      if (c === 62) {
+        if (src.charCodeAt(i + 1) === 62) { toks.push({ t: 'op', v: '>>' }); i += 2; continue; }
+        i++; continue;
+      }
+      if (c === 91 || c === 93) { toks.push({ t: 'op', v: src.charAt(i) }); i++; continue; }
+      var j3 = i;
+      while (j3 < n && !isDelim(src.charCodeAt(j3))) j3++;
+      var word = src.slice(i, j3);
+      i = j3;
+      if (/^[+-]?(\d+\.?\d*|\.\d+)$/.test(word)) toks.push({ t: 'num', v: parseFloat(word) });
+      else toks.push({ t: 'op', v: word });
+    }
+    return toks;
+  }
+
+  function runContent(src, fonts, decoders, out) {
+    var toks = tokenize(src);
+    var stack = [];
+    var fontSize = 12, leading = 0;
+    var lineX = 0, lineY = 0, textX = 0, textY = 0;
+    var curFont = null, i, t;
+
+    function show(bytes) {
+      var dec = curFont ? decoders[curFont] : null;
+      var text = decodeBytesWithFont(bytes, dec);
+      if (!text) return;
+      var wdt = textWidth(bytes, dec, fontSize);
+      out.push({ text: text, x: textX, y: textY, size: fontSize, w: wdt });
+      textX += wdt;
+    }
+    function setLine(nx, ny) {
+      lineX = nx; lineY = ny; textX = nx; textY = ny;
+    }
+
+    for (i = 0; i < toks.length; i++) {
+      t = toks[i];
+      if (t.t !== 'op') { stack.push(t); continue; }
+      var op = t.v;
+      if (op === 'Tf') {
+        if (stack.length >= 2) {
+          var nm = stack[stack.length - 2];
+          var sz = stack[stack.length - 1];
+          if (nm && nm.t === 'name') curFont = nm.v;
+          if (sz && sz.t === 'num') fontSize = sz.v || 12;
+        }
+        stack.length = 0;
+      } else if (op === 'Tm') {
+        if (stack.length >= 6) {
+          setLine(stack[stack.length - 2].v, stack[stack.length - 1].v);
+        }
+        stack.length = 0;
+      } else if (op === 'Td' || op === 'TD') {
+        if (stack.length >= 2) {
+          var tx = stack[stack.length - 2].v || 0;
+          var ty = stack[stack.length - 1].v || 0;
+          setLine(lineX + tx, lineY + ty);
+          if (op === 'TD') leading = -ty;
+        }
+        stack.length = 0;
+      } else if (op === 'TL') {
+        if (stack.length) leading = stack[stack.length - 1].v || 0;
+        stack.length = 0;
+      } else if (op === 'T*') {
+        setLine(lineX, lineY - leading);
+        stack.length = 0;
+      } else if (op === 'Tj') {
+        if (stack.length && stack[stack.length - 1].t === 'str') show(stack[stack.length - 1].v);
+        stack.length = 0;
+      } else if (op === 'TJ') {
+        for (var k = 0; k < stack.length; k++) {
+          var e = stack[k];
+          if (e.t === 'str') show(e.v);
+          else if (e.t === 'num') textX += (-e.v / 1000) * fontSize;
+        }
+        stack.length = 0;
+      } else if (op === '\'' || op === '"') {
+        setLine(lineX, lineY - leading);
+        if (stack.length && stack[stack.length - 1].t === 'str') show(stack[stack.length - 1].v);
+        stack.length = 0;
+      } else if (op === 'BT') {
+        setLine(0, 0);
+        stack.length = 0;
+      } else if (op === 'ET') {
+        stack.length = 0;
+      } else {
+        stack.length = 0;
+      }
+    }
+  }
+
+  /** Извлекает строки PDF: [[{text, right}], ...] по страницам. */
+  P.pdfExtract = function (bytes) {
+    var src = binToString(bytes);
+    if (/\/Encrypt\b/.test(src.slice(0, 20000)) || /\/Encrypt\s+\d+\s+0\s+R/.test(src)) {
+      throw new Error('PDF защищён паролем');
+    }
+    var objs = mapObjects(src);
+
+    var pageNums = [], num;
+    for (num in objs) {
+      if (!objs.hasOwnProperty(num)) continue;
+      if (/\/Type\s*\/Page[^s]/.test(objs[num].dict + ' ')) pageNums.push(parseInt(num, 10));
+    }
+    pageNums.sort(function (a, b) { return a - b; });
+
+    var pages = [], pi, pj;
+
+    if (!pageNums.length) {
+      // нет явных страниц — пробуем все потоки, похожие на текст
+      for (num in objs) {
+        if (!objs.hasOwnProperty(num)) continue;
+        var stream = objStream(src, objs, parseInt(num, 10));
+        if (stream && stream.indexOf('BT') >= 0 && stream.indexOf('Tj') >= 0) {
+          pages.push(stream);
+        }
+      }
+      pageNums = null;
+    }
+
+    function linesFromItems(items) {
+      var lines = [], cur = null, k;
+      for (k = 0; k < items.length; k++) {
+        var it = items[k];
+        if (!cur || Math.abs(cur.y - it.y) > Math.max(1.5, it.size * 0.55)) {
+          cur = { y: it.y, parts: [], right: 0 };
+          lines.push(cur);
+        }
+        cur.parts.push(it);
+      }
+      var out = [], q;
+      var NO_SPACE_BEFORE = ',.;:!?)]}»”…';
+      var NO_SPACE_AFTER = '([{«“';
+      for (q = 0; q < lines.length; q++) {
+        var parts = lines[q].parts;
+        parts.sort(function (a, b) { return a.x - b.x; });
+
+        // номера строк из полей: одинаковые числа в начале и в конце строки
+        if (parts.length >= 3) {
+          var pa = parts[0].text.replace(/\s+/g, '');
+          var pb = parts[parts.length - 1].text.replace(/\s+/g, '');
+          if (/^\d{1,4}$/.test(pa) && pa === pb) parts = parts.slice(1, parts.length - 1);
+        }
+        var onlyNumbers = parts.length > 0;
+        for (var z = 0; z < parts.length; z++) {
+          if (!/^[\d\s]+$/.test(parts[z].text)) { onlyNumbers = false; break; }
+        }
+        if (onlyNumbers) continue;
+
+        var text = '', prevEnd = null, right = 0, r;
+        for (r = 0; r < parts.length; r++) {
+          var p = parts[r];
+          var w = (p.w !== undefined ? p.w : p.text.length * p.size * 0.48);
+          var first = p.text.charAt(0);
+          if (prevEnd !== null && p.x - prevEnd > p.size * 0.2 &&
+              text.slice(-1) !== ' ' && first !== ' ' &&
+              NO_SPACE_BEFORE.indexOf(first) < 0 &&
+              NO_SPACE_AFTER.indexOf(text.slice(-1)) < 0) text += ' ';
+          text += p.text;
+          prevEnd = p.x + w;
+          if (prevEnd > right) right = prevEnd;
+        }
+        text = text.replace(/\s+/g, ' ').trim();
+        if (text) out.push({ text: text, right: right });
+      }
+      return out;
+    }
+
+    var k, fonts, decoders, items;
+    if (pageNums) {
+      for (k = 0; k < pageNums.length; k++) {
+        var pnum = pageNums[k];
+        var dict = objs[pnum].dict;
+        fonts = {};
+        var resDict = refDict(src, objs, dict, 'Resources');
+        var fontsPart = '';
+        var fRef = /\/Font\s+(\d+)\s+0\s+R/.exec(resDict);
+        if (fRef) fontsPart = (objs[parseInt(fRef[1], 10)] || {}).dict || '';
+        else {
+          var fInline = /\/Font\s*<<([\s\S]*?)>>/.exec(resDict);
+          if (fInline) fontsPart = fInline[1];
+        }
+        if (fontsPart) {
+          var fre = /\/([A-Za-z0-9_.+-]+)\s+(\d+)\s+0\s+R/g, fmm;
+          while ((fmm = fre.exec(fontsPart))) fonts[fmm[1]] = parseInt(fmm[2], 10);
+          // бывает, что шрифт описан прямо здесь
+          var fdir = /\/([A-Za-z0-9_.+-]+)\s*<<([\s\S]*?)\/BaseFont/.exec(fontsPart);
+          if (fdir && !fonts[fdir[1]]) fonts[fdir[1]] = -1;
+        }
+        decoders = {};
+        for (var fn in fonts) {
+          if (!fonts.hasOwnProperty(fn)) continue;
+          decoders[fn] = fontDecoder(src, objs, fonts[fn]);
+        }
+
+        var contents = [];
+        var cRefs = /\/Contents\s+(\d+)\s+0\s+R/.exec(dict);
+        if (cRefs) contents.push(parseInt(cRefs[1], 10));
+        else {
+          var cArr = /\/Contents\s*\[([^\]]*)\]/.exec(dict);
+          if (cArr) {
+            var cre = /(\d+)\s+0\s+R/g, cm;
+            while ((cm = cre.exec(cArr[1]))) contents.push(parseInt(cm[1], 10));
+          }
+        }
+        items = [];
+        for (pj = 0; pj < contents.length; pj++) {
+          var cs = objStream(src, objs, contents[pj]);
+          if (cs) runContent(cs, fonts, decoders, items);
+        }
+        pages.push(linesFromItems(items));
+      }
+    } else {
+      for (k = 0; k < pages.length; k++) {
+        items = [];
+        runContent(pages[k], {}, {}, items);
+        pages[k] = linesFromItems(items);
+      }
+    }
+    return pages;
+  };
+
+  /** Убирает номера строк, попавшие в текст из полей страницы. */
+  function stripMarginNumbers(text) {
+    var t = String(text).replace(/^\s+|\s+$/g, '');
+    var m = t.match(/^(\d{1,4})\s+(\d{1,4})\s+([\s\S]+)$/);
+    if (m && m[1] === m[2]) return m[3].trim();
+    m = t.match(/^(\d{1,4})\s+([\s\S]+?)\s+(\d{1,4})$/);
+    if (m && m[1] === m[3]) return m[2].trim();
+    return t;
+  }
+
+  /** Склейка строк PDF в абзацы (общая логика для всех путей). */
+  P.pdfParagraphs = function (pages) {
+    var out = [], cur = null, prevFull = false, i, j;
+    for (i = 0; i < pages.length; i++) {
+      var lines = pages[i] || [];
+      if (!lines.length) continue;
+      var maxRight = 0;
+      for (j = 0; j < lines.length; j++) if (lines[j].right > maxRight) maxRight = lines[j].right;
+      for (j = 0; j < lines.length; j++) {
+        var l = lines[j];
+        var text = stripMarginNumbers(l.text);
+        if (!text) continue;
+        if (/^[—–\-\s]*\d{1,4}[—–\-\s]*$/.test(text)) continue;   // номер страницы
+        if (/^\d{1,4}(\s+\d{1,4})*$/.test(text)) continue;            // одни номера
+        var full = maxRight > 0 && (maxRight - l.right) < maxRight * 0.035;
+        if (cur !== null && prevFull) cur += ' ' + text;
+        else {
+          if (cur !== null) out.push(cur);
+          cur = text;
+        }
+        prevFull = full;
+      }
+    }
+    if (cur !== null) out.push(cur);
+    return P.textToParagraphs(out.join('\n\n'), { hardLines: false });
+  };
+
+  /* ---------------------------------------------------------- диспетчер */
+
+  function extOf(name) {
+    var m = String(name || '').toLowerCase().match(/\.([a-z0-9]+)$/);
+    return m ? m[1] : '';
+  }
+  P.ext = extOf;
+
+  /**
+   * Главный вход: имя файла + ArrayBuffer/Uint8Array → {title, paragraphs}
+   * (PDF обрабатывается отдельно в приложении, через pdf.js).
+   */
+  P.parseFile = function (name, buf) {
+    var b = buf instanceof Uint8Array ? buf : new Uint8Array(buf);
+    var ext = extOf(name);
+    var isZip = b.length > 4 && b[0] === 0x50 && b[1] === 0x4B;
+
+    if (ext === 'pages') {
+      return Promise.reject(new Error('Файл Pages (.pages) — закрытый формат. Откройте его в Pages и выгрузите в PDF, DOCX или EPUB.'));
+    }
+    if (ext === 'pdf' || (b.length > 4 && b[0] === 0x25 && b[1] === 0x50 && b[2] === 0x44 && b[3] === 0x46)) {
+      var err = new Error('PDF');
+      err.code = 'PDF';
+      err.bytes = b;
+      return Promise.reject(err);
+    }
+
+    if (isZip) {
+      var zip;
+      try { zip = P.openZip(b); } catch (e) { return Promise.reject(e); }
+      if (zip.find(/word\/document\.xml$/i)) {
+        return parseDocx(zip).then(function (r) {
+          return { title: r.title || baseName(name), paragraphs: r.paragraphs };
+        });
+      }
+      if (zip.find(/META-INF\/container\.xml$/i) || zip.find(/\.opf$/i)) {
+        return parseEpub(zip).then(function (r) {
+          return { title: r.title, paragraphs: r.paragraphs };
+        });
+      }
+      var fb2Entry = zip.findEnding('.fb2');
+      if (fb2Entry) {
+        return zip.text(fb2Entry).then(function (t) {
+          var r = parseFb2(t);
+          return { title: r.title, paragraphs: r.paragraphs };
+        });
+      }
+      var txtEntry = zip.findEnding('.txt');
+      if (txtEntry) {
+        return zip.text(txtEntry).then(function (t) {
+          return { title: baseName(name), paragraphs: P.textToParagraphs(t) };
+        });
+      }
+      return Promise.reject(new Error('Неизвестный архив: внутри нет EPUB, FB2 или DOCX.'));
+    }
+
+    var text = P.decodeBytes(b);
+    if (ext === 'fb2' || /<FictionBook/i.test(text.slice(0, 4000))) {
+      var r2 = parseFb2(text);
+      return Promise.resolve({ title: r2.title, paragraphs: r2.paragraphs });
+    }
+    if (ext === 'html' || ext === 'htm' || ext === 'xhtml' || /<html/i.test(text.slice(0, 2000))) {
+      var bodyM = text.match(/<body\b[^>]*>([\s\S]*)<\/body>/i);
+      var paras = P.markupToParagraphs(bodyM ? bodyM[1] : text);
+      var ttl = stripTags(xmlTag(text, 'title'));
+      return Promise.resolve({ title: ttl || baseName(name), paragraphs: paras });
+    }
+    return Promise.resolve({ title: baseName(name), paragraphs: P.textToParagraphs(text) });
+  };
+
+  function baseName(name) {
+    return String(name || 'Книга').replace(/\.[a-z0-9]+$/i, '').replace(/[_\s]+/g, ' ').trim() || 'Книга';
+  }
+
+  P.baseName = baseName;
+  P.inflateRaw = inflateRaw;
+
+  if (typeof module !== 'undefined' && module.exports) module.exports = P;
+  root.ChitalkaParser = P;
+})(typeof window !== 'undefined' ? window : global);
+
+/* =============================================================
+   Хранилище книг: IndexedDB (с запасным вариантом в памяти).
+   Отдельно хранит файл книги и место, на котором остановились,
+   поэтому историю можно открыть заново и продолжить с той же строки.
+   ============================================================= */
+(function (root) {
+  'use strict';
+
+  var DB_NAME = 'chitalka';
+  var DB_VER = 2;
+  var META = 'books';
+  var FILES = 'files';
+
+  var memMeta = {};
+  var memFiles = {};
+  var useMem = false;
+  var db = null;
+  var ready = null;
+
+  function open() {
+    if (ready) return ready;
+    ready = new Promise(function (resolve) {
+      if (!root.indexedDB) { useMem = true; resolve(null); return; }
+      var req;
+      try { req = root.indexedDB.open(DB_NAME, DB_VER); }
+      catch (e) { useMem = true; resolve(null); return; }
+      req.onupgradeneeded = function (e) {
+        var d = e.target.result;
+        if (!d.objectStoreNames.contains(META)) {
+          var os = d.createObjectStore(META, { keyPath: 'id' });
+          try { os.createIndex('lastRead', 'lastRead'); } catch (err) { }
+        }
+        if (!d.objectStoreNames.contains(FILES)) {
+          d.createObjectStore(FILES, { keyPath: 'id' });
+        }
+      };
+      req.onsuccess = function () { db = req.result; resolve(db); };
+      req.onerror = function () { useMem = true; resolve(null); };
+      req.onblocked = function () { useMem = true; resolve(null); };
+    });
+    return ready;
+  }
+
+  function os(name, mode) { return db.transaction(name, mode).objectStore(name); }
+
+  function run(name, mode, fn) {
+    return open().then(function () {
+      if (useMem || !db) return fn(null);
+      return new Promise(function (resolve) {
+        var r;
+        try { r = fn(os(name, mode)); }
+        catch (e) { useMem = true; return resolve(null); }
+        r.onsuccess = function () { resolve(r.result === undefined ? true : r.result); };
+        r.onerror = function () { useMem = true; resolve(null); };
+      });
+    });
+  }
+
+  var Store = {
+    putMeta: function (rec) {
+      memMeta[rec.id] = rec;
+      return run(META, 'readwrite', function (s) { return s ? s.put(rec) : true; });
+    },
+    getMeta: function (id) {
+      return run(META, 'readonly', function (s) { return s ? s.get(id) : null; })
+        .then(function (r) { return r || memMeta[id] || null; });
+    },
+    list: function () {
+      return run(META, 'readonly', function (s) { return s ? s.getAll() : null; })
+        .then(function (arr) {
+          if (!arr || !arr.length) {
+            arr = [];
+            for (var k in memMeta) if (memMeta.hasOwnProperty(k)) arr.push(memMeta[k]);
+          }
+          arr.sort(function (a, b) { return (b.lastRead || 0) - (a.lastRead || 0); });
+          return arr;
+        });
+    },
+    putFile: function (id, bytes, name) {
+      memFiles[id] = bytes;
+      return run(FILES, 'readwrite', function (s) {
+        return s ? s.put({ id: id, name: name, bytes: bytes }) : true;
+      });
+    },
+    getFile: function (id) {
+      return run(FILES, 'readonly', function (s) { return s ? s.get(id) : null; })
+        .then(function (r) { return (r && r.bytes) || memFiles[id] || null; });
+    },
+    remove: function (id) {
+      delete memMeta[id]; delete memFiles[id];
+      return run(META, 'readwrite', function (s) { return s ? s.delete(id) : true; })
+        .then(function () {
+          return run(FILES, 'readwrite', function (s) { return s ? s.delete(id) : true; });
+        });
+    },
+    clear: function () {
+      memMeta = {}; memFiles = {};
+      return run(META, 'readwrite', function (s) { return s ? s.clear() : true; })
+        .then(function () { return run(FILES, 'readwrite', function (s) { return s ? s.clear() : true; }); });
+    },
+    idFor: function (name, bytes) {
+      var h = 2166136261;
+      var lim = Math.min(bytes.length, 4096);
+      for (var i = 0; i < lim; i++) {
+        h ^= bytes[i];
+        h = (h * 16777619) >>> 0;
+      }
+      return String(name) + '|' + bytes.length + '|' + h.toString(36);
+    }
+  };
+
+  root.ChitalkaStore = Store;
+})(typeof window !== 'undefined' ? window : global);
+
+/* =============================================================
+   Строчка — логика приложения.
+   ES5 + Promise: работает и в старых WebKit (PocketBook, Kindle-браузер).
+   ============================================================= */
+(function () {
+  'use strict';
+
+  var P = window.ChitalkaParser;
+  var Store = window.ChitalkaStore;
+  var doc = document;
+  function $(s, r) { return (r || doc).querySelector(s); }
+
+  var FONTS = {
+    serif: 'Georgia, "Iowan Old Style", "Times New Roman", "PT Serif", serif',
+    sans: '-apple-system, BlinkMacSystemFont, "Segoe UI", "Helvetica Neue", Arial, sans-serif',
+    mono: 'ui-monospace, SFMono-Regular, Menlo, "Courier New", monospace'
+  };
+
+  var DEFAULTS = {
+    theme: 'light', font: 'serif', size: 21, lh: 1.75, ls: 0, width: 760,
+    frame: 1, dim: 78, nums: true, dimMargins: true, smooth: true, bright: 100,
+    redBar: false, redWidth: 16, firstLetter: 'off', justify: true
+  };
+
+  function copy(o) { var r = {}, k; for (k in o) if (Object.prototype.hasOwnProperty.call(o, k)) r[k] = o[k]; return r; }
+
+  function storeGet(k, d) {
+    try {
+      var v = localStorage.getItem('chitalka.' + k);
+      if (v === null || v === undefined) return d === null ? null : copy(d);
+      var o = JSON.parse(v), kk;
+      if (d && typeof d === 'object' && !(d instanceof Array)) {
+        for (kk in d) if (Object.prototype.hasOwnProperty.call(d, kk) && o[kk] === undefined) o[kk] = d[kk];
+      }
+      return o;
+    } catch (e) { return d === null ? null : copy(d); }
+  }
+  function storeSet(k, v) { try { localStorage.setItem('chitalka.' + k, JSON.stringify(v)); } catch (e) { } }
+
+  var S = storeGet('settings', DEFAULTS) || copy(DEFAULTS);
+  (function () { for (var k in DEFAULTS) if (S[k] === undefined) S[k] = DEFAULTS[k]; })();
+
+  var st = {
+    title: 'Книга', paras: [], lines: [], rows: [], cur: 0,
+    numW: 46, lineH: 24, key: '', bms: [], ready: false,
+    bookId: '', meta: null, paraLines: [], headings: [], paraText: [],
+    pageSize: 30, pages: 1,
+    search: { q: '', hits: [], idx: -1 },
+    pendingResume: null
+  };
+
+  /* ---------------------------- элементы ---------------------------- */
+  var homeEl = $('#home'), readerEl = $('#reader'), stage = $('#stage'), docEl = $('#doc');
+  var dimTop = $('#dimTop'), dimBot = $('#dimBot'), frameEl = $('#frame');
+  var posEl = $('#pos'), footInfo = $('#footinfo'), progBar = $('#progbar'), titleEl = $('#title');
+  var sheet = $('#sheet'), helpSheet = $('#helpSheet'), toastEl = $('#toast'), loadEl = $('#load');
+  var resumeDlg = $('#resumeDlg');
+  var menuSheet = $('#menuSheet'), searchSheet = $('#searchSheet'), tocSheet = $('#tocSheet');
+  var pageSheet = $('#pageSheet'), historySheet = $('#historySheet'), veil = $('#veil');
+  var redBar = $('#redBar');
+  var allSheets = [sheet, helpSheet, menuSheet, searchSheet, tocSheet, pageSheet, historySheet];
+
+  /* ---------------------------- измерение текста ---------------------------- */
+  var cv = doc.createElement('canvas');
+  var cx = cv.getContext('2d');
+  var lastFont = '';
+  function fontOf(bold) { return (bold ? '700 ' : '400 ') + S.size + 'px ' + FONTS[S.font]; }
+  function mw(t, bold) {
+    var f = fontOf(bold);
+    if (f !== lastFont) { cx.font = f; lastFont = f; }
+    var w = cx.measureText(t).width;
+    return S.ls ? w + t.length * S.ls : w;
+  }
+
+  /* ---------------------------- разбивка на строки ---------------------------- */
+  // запас по ширине: канвас и браузер меряют по-разному, 3 px хватает с головой
+  var WRAP_SAFETY = 8;
+
+  // разбиваем абзац на «куски»: слово (и при нужде — часть слишком длинного слова)
+  function splitPieces(runs, maxW) {
+    var limit = Math.max(60, maxW - WRAP_SAFETY);
+    var pieces = [], i, m, re, j;
+    for (i = 0; i < runs.length; i++) {
+      var txt = String(runs[i].t).replace(/\s+/g, ' ');
+      var bold = !!runs[i].b;
+      re = /(\S+)( ?)/g;
+      while ((m = re.exec(txt)) !== null) {
+        var word = m[1];
+        if (mw(word, bold) > limit) {
+          var chunk = '';
+          for (var k = 0; k < word.length; k++) {
+            var next = chunk + word.charAt(k);
+            if (chunk && mw(next, bold) > limit) {
+              pieces.push({ w: chunk, b: bold });
+              chunk = word.charAt(k);
+            } else {
+              chunk = next;
+            }
+          }
+          if (chunk) pieces.push({ w: chunk, b: bold });
+        } else {
+          pieces.push({ w: word, b: bold });
+        }
+      }
+    }
+    return pieces;
+  }
+
+  function buildLines(pieces, maxW) {
+    var limit = Math.max(60, maxW - WRAP_SAFETY);
+    var lines = [], cur = [], curW = 0, p, pw, added, last, j;
+    for (j = 0; j < pieces.length; j++) {
+      p = pieces[j];
+      pw = mw(p.w, p.b);
+      added = (cur.length ? mw(' ', p.b) : 0) + pw;
+      if (cur.length && curW + added > limit) {
+        cur.width = curW;
+        lines.push(cur);
+        cur = []; curW = 0;
+        added = pw;
+      }
+      last = cur.length ? cur[cur.length - 1] : null;
+      if (last && last.b === p.b) last.t += ' ' + p.w;
+      else cur.push({ t: (cur.length ? ' ' : '') + p.w, b: p.b });
+      curW += added;
+      cur.sp = (cur.sp || 0) + (cur.length > 1 || cur._n ? 1 : 0);
+      cur._n = 1;
+    }
+    if (cur.length || !lines.length) {
+      cur.width = curW;
+      lines.push(cur);
+    }
+    return lines;
+  }
+
+  // сколько слов в строке (строки хранятся кусками одной жирности)
+  function lineWords(line) {
+    var n = 0;
+    for (var i = 0; i < line.length; i++) {
+      var t = String(line[i].t).replace(/^\s+|\s+$/g, '');
+      if (t) n += t.split(/\s+/).length;
+    }
+    return n;
+  }
+
+  /**
+   * Перенос строк с контролем «хвостов»: если последняя строка абзаца
+   * выходит совсем короткой (одно-два-три слова), пробуем переносить чуть
+   * раньше — слова «сползают» вниз, хвост становится полноценным,
+   * а число строк остаётся тем же.
+   */
+  function wrapParagraph(runs, maxW) {
+    var pieces = splitPieces(runs, maxW);
+    var lines = buildLines(pieces, maxW);
+    if (lines.length < 2) return lines;
+
+    var full = Math.max(60, maxW - WRAP_SAFETY);
+    var last = lines[lines.length - 1];
+    var lastW = last.width || 0;
+    var lastN = lineWords(last);
+    if (lastW >= full * 0.42 && lastN >= 3) return lines;
+
+    var best = null, bestN = lastN, bestW = lastW;
+    for (var f = 0.99; f >= 0.85; f -= 0.01) {
+      var cand = buildLines(pieces, maxW * f);
+      if (cand.length !== lines.length) continue;
+      var cl = cand[cand.length - 1];
+      var cw = cl.width || 0, cn = lineWords(cl);
+      if (cn >= 2 && (cn > bestN || (cn === bestN && cw > bestW + 4))) {
+        best = cand; bestN = cn; bestW = cw;
+      }
+    }
+    return best || lines;
+  }
+
+  /* ---------------------------- вёрстка ---------------------------- */
+  function measureNumW() {
+    if (!S.nums) return 0;
+    var ns = Math.round(S.size * 0.62);
+    var f = '400 ' + ns + 'px -apple-system, "Helvetica Neue", Arial, sans-serif';
+    if (f !== lastFont) { cx.font = f; lastFont = f; }
+    return Math.ceil(cx.measureText('00000').width) + 16;
+  }
+
+  // если разметки нет (TXT, PDF), ищем главы по типичным началам строк
+  function guessHeadings(paras, paraLines, paraText) {
+    var out = [];
+    var re = /^(глава|часть|книга|том|раздел|пролог|эпилог|предисловие|послесловие|заключение|введение|chapter|part|prologue|epilogue)(\s|$|[.:,—–-])/i;
+    for (var i = 0; i < paras.length; i++) {
+      if (paras[i].h) continue;
+      var t = String(paraText[i] || '').replace(/\s+/g, ' ').replace(/^\s+|\s+$/g, '');
+      if (!t || t.length > 70) continue;
+      if (/[.!?;:,]$/.test(t)) continue;
+      var allCaps = t === t.toUpperCase() && /[А-ЯЁA-Z]{3}/.test(t) && t.length < 55;
+      if (re.test(t) || allCaps) {
+        out.push({ line: paraLines[i], text: t.slice(0, 90) });
+      }
+    }
+    return out;
+  }
+
+  var flVer = 0;
+
+  function layout() {
+    flVer++;
+    var stageW = stage.clientWidth || window.innerWidth || 800;
+    var reserve = S.redBar ? ((S.redWidth || 16) + 14) : 0;
+    var colW = Math.min(S.width, Math.max(240, stageW - 20 - reserve * 2));
+    var numW = measureNumW();
+    var maxW = Math.max(120, colW - numW * 2 - 2);
+    var lineH = Math.round(S.size * S.lh);
+    var gap = Math.round(S.size * 0.5);
+
+    st.numW = numW;
+    st.lineH = lineH;
+    st.textW = maxW;
+
+    var ratio = (st.ready && st.lines.length > 1) ? st.cur / (st.lines.length - 1) : 0;
+
+    var rows = [], lines = [], y = 0, i, j, ls, num = 0;
+    var paraLines = [], paraText = [], headings = [];
+    var padTop = Math.round(Math.max(24, (stage.clientHeight || 600) * 0.3));
+    rows.push({ y: 0, h: padTop, li: -1, num: 0 });
+    y += padTop;
+
+    for (i = 0; i < st.paras.length; i++) {
+      var runs = st.paras[i];
+      var ptxt = '';
+      for (var rr = 0; rr < runs.length; rr++) ptxt += runs[rr].t;
+      paraText[i] = ptxt;
+      ls = wrapParagraph(runs, maxW);
+      paraLines[i] = lines.length;
+      if (runs.h) {
+        var htext = ptxt.replace(/\s+/g, ' ').replace(/^\s+|\s+$/g, '');
+        if (htext) headings.push({ line: lines.length, text: htext.slice(0, 90) });
+      }
+      for (j = 0; j < ls.length; j++) {
+        num++;
+        lines.push({ runs: ls[j], y: y, h: lineH, num: num, pi: i,
+          w: ls[j].width || 0, sp: ls[j].sp || 0, last: j === ls.length - 1 });
+        rows.push({ y: y, h: lineH, li: lines.length - 1, num: num });
+        y += lineH;
+      }
+      if (i < st.paras.length - 1) {
+        rows.push({ y: y, h: gap, li: -1, num: 0 });
+        y += gap;
+      }
+    }
+    var padBot = Math.round(Math.max(60, (stage.clientHeight || 600) * 0.6));
+    rows.push({ y: y, h: padBot, li: -1, num: 0 });
+    y += padBot;
+
+    st.lines = lines;
+    st.rows = rows;
+    st.paraLines = paraLines;
+    st.paraText = paraText;
+    st.headings = headings.length ? headings : guessHeadings(st.paras, paraLines, paraText);
+    st.pageSize = Math.max(1, Math.floor((stage.clientHeight || 600) / lineH));
+    st.pages = Math.max(1, Math.ceil(Math.max(1, lines.length) / st.pageSize));
+    docEl.style.width = colW + 'px';
+    docEl.style.height = y + 'px';
+    docEl.style.setProperty('--numw', numW + 'px');
+
+    if (st.ready && lines.length) {
+      st.cur = Math.max(0, Math.min(lines.length - 1, Math.round(ratio * (lines.length - 1))));
+    }
+  }
+
+  /* ---------------------------- отрисовка ---------------------------- */
+  var pool = [];
+
+  function findRow(y) {
+    var lo = 0, hi = st.rows.length - 1, mid;
+    while (lo < hi) {
+      mid = (lo + hi) >> 1;
+      if (st.rows[mid].y + st.rows[mid].h <= y) lo = mid + 1; else hi = mid;
+    }
+    return lo;
+  }
+
+  function makeRowNode() {
+    var d = doc.createElement('div');
+    d.className = 'row';
+    var a = doc.createElement('span'); a.className = 'n';
+    var t = doc.createElement('span'); t.className = 't';
+    var b = doc.createElement('span'); b.className = 'n r';
+    d.appendChild(a); d.appendChild(t); d.appendChild(b);
+    d._a = a; d._t = t; d._b = b; d._li = -2; d._num = -1;
+    return d;
+  }
+
+  var LETTER_RE = /[A-Za-zА-Яа-яЁё0-9]/;
+
+  function renderRuns(container, runs) {
+    if (S.firstLetter === 'off' || !S.firstLetter) {
+      for (var r = 0; r < runs.length; r++) {
+        if (runs[r].b) {
+          var bb = doc.createElement('b');
+          bb.textContent = runs[r].t;
+          container.appendChild(bb);
+        } else {
+          container.appendChild(doc.createTextNode(runs[r].t));
+        }
+      }
+      return;
+    }
+
+    var full = '', i;
+    for (i = 0; i < runs.length; i++) full += runs[i].t;
+    var mark = new Array(full.length);
+    for (i = 0; i < full.length; i++) {
+      var c = full.charAt(i);
+      if (LETTER_RE.test(c) && (i === 0 || !LETTER_RE.test(full.charAt(i - 1)))) mark[i] = 1;
+    }
+
+    var offset = 0;
+    for (i = 0; i < runs.length; i++) {
+      var t = runs[i].t, bold = !!runs[i].b, j = 0;
+      while (j < t.length) {
+        var isStart = mark[offset + j];
+        var k = j + 1;
+        while (k < t.length && !mark[offset + k]) k++;
+        var chunk = t.slice(j, k);
+        if (isStart) {
+          var fl = doc.createElement('span');
+          fl.className = 'fl';
+          fl.textContent = chunk.charAt(0);
+          container.appendChild(fl);
+          if (chunk.length > 1) {
+            var rest = doc.createElement(bold ? 'b' : 'span');
+            rest.textContent = chunk.slice(1);
+            container.appendChild(rest);
+          }
+        } else {
+          var el = doc.createElement(bold ? 'b' : 'span');
+          el.textContent = chunk;
+          container.appendChild(el);
+        }
+        j = k;
+      }
+      offset += t.length;
+    }
+  }
+
+  function applyJustify(t, ln) {
+    if (S.justify === false || !ln || ln.last || !ln.sp) {
+      t.style.wordSpacing = '';
+      return;
+    }
+    var target = st.textW || 0;
+    var extra = target - (ln.w || 0);
+    if (extra < 0.5 || extra > 60) { t.style.wordSpacing = ''; return; }
+    t.style.wordSpacing = (extra / ln.sp).toFixed(2) + 'px';
+  }
+
+  function fillRow(node, row) {
+    node.style.top = row.y + 'px';
+    node.style.height = row.h + 'px';
+    node.style.lineHeight = row.h + 'px';
+    if (row.li < 0) {
+      node._li = -1; node._num = -1;
+      node._a.textContent = ''; node._b.textContent = ''; node._t.textContent = '';
+      return;
+    }
+    var ln = st.lines[row.li];
+    if (node._li !== row.li || node._num !== ln.num || node._ver !== flVer) {
+      node._li = row.li; node._num = ln.num; node._ver = flVer;
+      var label = S.nums ? String(ln.num) : '';
+      node._a.textContent = label;
+      node._b.textContent = label;
+      var t = node._t;
+      while (t.firstChild) t.removeChild(t.firstChild);
+      renderRuns(t, ln.runs);
+      applyJustify(t, ln);
+    }
+  }
+
+  function render() {
+    if (!st.lines.length || !st.rows.length) return;
+    var top = stage.scrollTop, vh = stage.clientHeight || 600;
+    var a = Math.max(0, findRow(Math.max(0, top - 400)));
+    var b = Math.min(st.rows.length - 1, findRow(top + vh + 400));
+    var frag = doc.createDocumentFragment(), idx = 0, i, node;
+    for (i = a; i <= b; i++) {
+      node = pool[idx] || (pool[idx] = makeRowNode());
+      fillRow(node, st.rows[i]);
+      frag.appendChild(node);
+      idx++;
+    }
+    while (docEl.firstChild) docEl.removeChild(docEl.firstChild);
+    docEl.appendChild(frag);
+  }
+
+  /* ---------------------------- рамка ---------------------------- */
+  function bandInfo() {
+    var ln = st.lines[st.cur];
+    if (!ln) return null;
+    var n = Math.max(1, Math.min(S.frame, st.lines.length - st.cur));
+    var last = st.lines[Math.min(st.lines.length - 1, st.cur + n - 1)];
+    return { top: ln.y, height: (last.y + last.h) - ln.y };
+  }
+
+  function place() {
+    if (!st.lines.length) { frameEl.style.display = 'none'; return; }
+    var stageR = stage.getBoundingClientRect();
+    var docR = docEl.getBoundingClientRect();
+    var bi = bandInfo();
+    if (!bi) { frameEl.style.display = 'none'; return; }
+
+    var top = docR.top + bi.top;
+    var height = bi.height;
+    var left = docR.left + (S.dimMargins ? 0 : st.numW);
+    var width = docR.width - (S.dimMargins ? 0 : st.numW * 2);
+    var visible = (top + height) > stageR.top + 2 && top < stageR.bottom - 2;
+
+    if (visible) {
+      frameEl.style.display = 'block';
+      frameEl.style.left = left + 'px';
+      frameEl.style.top = top + 'px';
+      frameEl.style.width = width + 'px';
+      frameEl.style.height = height + 'px';
+      dimTop.style.top = stageR.top + 'px';
+      dimTop.style.height = Math.max(0, top - stageR.top) + 'px';
+      dimBot.style.top = (top + height) + 'px';
+      dimBot.style.height = Math.max(0, stageR.bottom - (top + height)) + 'px';
+    } else {
+      frameEl.style.display = 'none';
+      dimTop.style.height = '0px';
+      dimBot.style.height = '0px';
+    }
+    if (redBar) {
+      if (S.redBar) {
+        var w = Math.max(4, Math.min(40, S.redWidth || 16));
+        // слева от номеров строк: [полоса] [номер] [текст]
+        var bx = docR.left - w - 6;
+        if (bx < 4) bx = 4;
+        redBar.style.left = bx + 'px';
+        redBar.style.top = stageR.top + 'px';
+        redBar.style.width = w + 'px';
+        redBar.style.height = stageR.height + 'px';
+      } else {
+        redBar.style.height = '0px';
+      }
+    }
+
+    var dimLeft = S.dimMargins ? '0px' : left + 'px';
+    var dimWidth = S.dimMargins ? '100%' : width + 'px';
+    dimTop.style.left = dimLeft; dimTop.style.width = dimWidth;
+    dimBot.style.left = dimLeft; dimBot.style.width = dimWidth;
+  }
+
+  /* ---------------------------- прокрутка ---------------------------- */
+  var scrollQueued = false;
+  function onScroll() {
+    if (scrollQueued) return;
+    scrollQueued = true;
+    var raf = window.requestAnimationFrame || function (f) { return setTimeout(f, 16); };
+    raf(function () {
+      scrollQueued = false;
+      render();
+      place();
+    });
+  }
+
+  function follow() {
+    var bi = bandInfo();
+    if (!bi) return;
+    var vh = stage.clientHeight || 600;
+    var sTop = stage.scrollTop;
+    var relTop = bi.top - sTop;
+    var relBot = relTop + bi.height;
+    var padTop = Math.min(vh * 0.16, 130);
+    if (relBot > vh - vh * 0.13 || relTop < padTop) {
+      stage.scrollTop = Math.max(0, bi.top - vh * 0.38);
+    }
+  }
+
+  /* ---------------------------- навигация ---------------------------- */
+  function pageLines() {
+    var vh = stage.clientHeight || 600;
+    return Math.max(3, Math.floor(vh / (st.lineH || 24) * 0.9));
+  }
+
+  function hud() {
+    var n = st.lines.length || 1, i = st.cur;
+    var page = Math.floor(i / (st.pageSize || 1)) + 1;
+    posEl.textContent = (i + 1) + ' / ' + n;
+    footInfo.textContent = 'стр. ' + page + ' из ' + st.pages + ' · строка ' + (i + 1) + ' из ' + n +
+      ' · ' + Math.round(100 * (i + 1) / n) + '%';
+    progBar.style.width = (100 * (i + 1) / n) + '%';
+  }
+
+  var saveT = 0;
+  function savePosSoon() {
+    clearTimeout(saveT);
+    saveT = setTimeout(savePosNow, 350);
+  }
+
+  function savePosNow() {
+    if (st.key) storeSet('pos:' + st.key, { line: st.cur });
+    if (st.bookId && st.meta) {
+      st.meta.line = st.cur;
+      st.meta.total = st.lines.length;
+      st.meta.lastRead = Date.now();
+      st.meta.title = st.title;
+      if (Store) Store.putMeta(st.meta);
+    }
+  }
+
+  function go(n) {
+    if (!st.lines.length) return;
+    n = Math.max(0, Math.min(st.lines.length - 1, Math.round(n)));
+    if (n === st.cur) { follow(); place(); return; }
+    st.cur = n;
+    follow();
+    place();
+    hud();
+    updateStar();
+    savePosSoon();
+  }
+
+  /* ---------------------------- закладки ---------------------------- */
+  function bmLoad() {
+    var arr = st.key ? storeGet('bms:' + st.key, []) : [];
+    st.bms = (arr && arr.length !== undefined) ? arr : [];
+  }
+  function bmSave() { if (st.key) storeSet('bms:' + st.key, st.bms); }
+  function bmHas(i) {
+    for (var k = 0; k < st.bms.length; k++) if (st.bms[k].line === i) return true;
+    return false;
+  }
+  function bmToggle() {
+    if (!st.key) return;
+    var i = st.cur;
+    if (bmHas(i)) {
+      st.bms = st.bms.filter(function (b) { return b.line !== i; });
+      toast('Закладка снята');
+    } else {
+      var ln = st.lines[i];
+      var txt = ln ? ln.runs.map(function (r) { return r.t; }).join('').slice(0, 70) : '';
+      st.bms.push({ line: i, text: txt });
+      toast('Закладка: строка ' + (i + 1));
+    }
+    bmSave(); bmRender(); updateStar();
+  }
+  function updateStar() {
+    var el = $('#bm');
+    if (el) el.textContent = bmHas(st.cur) ? '★' : '☆';
+  }
+  function bmRender() {
+    var box = $('#bmList');
+    if (!box) return;
+    if (!st.bms.length) { box.innerHTML = 'Пока пусто'; return; }
+    box.innerHTML = '';
+    st.bms.slice().sort(function (a, b) { return a.line - b.line; }).forEach(function (b) {
+      var d = doc.createElement('div');
+      d.style.cssText = 'display:flex;gap:8px;padding:7px 0;border-bottom:1px solid var(--line);cursor:pointer';
+      var nm = doc.createElement('b');
+      nm.style.cssText = 'flex:0 0 36px;font-variant-numeric:tabular-nums';
+      nm.textContent = String(b.line + 1);
+      var tx = doc.createElement('span');
+      tx.style.cssText = 'flex:1 1 auto;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap';
+      tx.textContent = b.text || '';
+      d.appendChild(nm); d.appendChild(tx);
+      d.addEventListener('click', function () { go(b.line); closeSheets(); });
+      box.appendChild(d);
+    });
+  }
+
+  /* ---------------------------- адрес для ридера ---------------------------- */
+  function loadLanInfo() {
+    var box = $('#lanInfo');
+    if (!box) return;
+    var proto = location.protocol;
+    if (proto !== 'http:' && proto !== 'https:') {
+      box.innerHTML = 'На электронную книгу скопируйте файл <b>«Строчка (для ридера).html»</b> ' +
+        '(он лежит рядом с приложением) в память ридера и откройте его в браузере ридера. ' +
+        'Интернет и ноутбук для этого не нужны.';
+      return;
+    }
+    try {
+      var xhr = new XMLHttpRequest();
+      xhr.open('GET', '__info.json', true);
+      xhr.timeout = 3000;
+      xhr.onload = function () {
+        var d = null;
+        try { d = JSON.parse(xhr.responseText); } catch (e) { d = null; }
+        if (!d || !d.ip) {
+          box.textContent = 'Wi-Fi не найден — включите Wi-Fi на ноутбуке и откройте окно заново.';
+          return;
+        }
+        var url = 'http://' + d.ip + ':' + d.port + '/';
+        box.innerHTML = '';
+        var lead = doc.createElement('div');
+        lead.textContent = 'Откройте этот адрес в браузере ридера:';
+        var a = doc.createElement('div');
+        a.style.cssText = 'font-size:16px;font-weight:650;color:var(--fg);padding:6px 0;user-select:all;-webkit-user-select:all';
+        a.textContent = url;
+        var f = doc.createElement('div');
+        f.textContent = 'Ридер и ноутбук должны быть в одной Wi-Fi сети.';
+        box.appendChild(lead); box.appendChild(a); box.appendChild(f);
+      };
+      xhr.onerror = xhr.ontimeout = function () {
+        box.textContent = 'Адрес недоступен. Запустите программу через «Строчка.app».';
+      };
+      xhr.send();
+    } catch (e) {
+      box.textContent = 'Адрес недоступен.';
+    }
+  }
+
+  /* ---------------------------- настройки ---------------------------- */
+  var layoutT = 0;
+  function scheduleLayout() {
+    clearTimeout(layoutT);
+    layoutT = setTimeout(function () {
+      if (!st.paras.length) return;
+      layout(); render(); follow(); place(); hud(); updateStar();
+    }, 90);
+  }
+
+  function applySettings(withLayout) {
+    var root = doc.documentElement;
+    root.setAttribute('data-theme', S.theme);
+    root.style.setProperty('--txtfont', FONTS[S.font] || FONTS.serif);
+    root.style.setProperty('--txtsize', S.size + 'px');
+    root.style.setProperty('--txtls', (S.ls || 0) + 'px');
+    root.style.setProperty('--numsize', Math.round(S.size * 0.62) + 'px');
+    root.style.setProperty('--dimop', String(Math.max(0, Math.min(100, S.dim)) / 100));
+    if (veil) {
+      var b = Math.max(20, Math.min(100, S.bright));
+      veil.style.opacity = String(((100 - b) / 100) * 0.8);
+    }
+    root.setAttribute('data-fl', S.firstLetter || 'off');
+    if (redBar) redBar.classList.toggle('hidden', !S.redBar);
+    if (S.smooth && S.theme !== 'eink') stage.classList.add('smooth'); else stage.classList.remove('smooth');
+    storeSet('settings', S);
+    if (withLayout) scheduleLayout();
+    else place();
+  }
+
+  function syncControls() {
+    var segs = doc.querySelectorAll('.seg'), i, j;
+    for (i = 0; i < segs.length; i++) {
+      var key = segs[i].getAttribute('data-key');
+      var btns = segs[i].getElementsByTagName('button');
+      for (j = 0; j < btns.length; j++) {
+        btns[j].className = (String(S[key]) === btns[j].getAttribute('data-val')) ? 'on' : '';
+      }
+    }
+    $('#rng-size').value = S.size; $('#lbl-size').textContent = S.size;
+    $('#rng-lh').value = S.lh; $('#lbl-lh').textContent = String(S.lh.toFixed(2)).replace(/0$/, '');
+    $('#rng-ls').value = S.ls; $('#lbl-ls').textContent = String(S.ls.toFixed(1)).replace(/\.0$/, '');
+    $('#rng-width').value = S.width; $('#lbl-width').textContent = S.width;
+    $('#rng-frame').value = S.frame; $('#lbl-frame').textContent = S.frame;
+    $('#rng-dim').value = S.dim; $('#lbl-dim').textContent = S.dim + '%';
+    $('#rng-bright').value = S.bright; $('#lbl-bright').textContent = S.bright + '%';
+    $('#chk-nums').checked = !!S.nums;
+    $('#chk-dimMargins').checked = !!S.dimMargins;
+    $('#chk-smooth').checked = !!S.smooth;
+    $('#chk-red').checked = !!S.redBar;
+    $('#chk-just').checked = S.justify !== false;
+    $('#rng-redw').value = S.redWidth; $('#lbl-redw').textContent = S.redWidth;
+  }
+
+  function openSheet(el) {
+    closeSheets();
+    el.classList.remove('hidden');
+    if (el === sheet) bmRender();
+  }
+  function closeSheets() {
+    for (var i = 0; i < allSheets.length; i++) {
+      if (allSheets[i]) allSheets[i].classList.add('hidden');
+    }
+  }
+  function sheetOpen() {
+    for (var i = 0; i < allSheets.length; i++) {
+      if (allSheets[i] && !allSheets[i].classList.contains('hidden')) return true;
+    }
+    return false;
+  }
+
+  /* ---------------------------- сообщения ---------------------------- */
+  var toastT = 0;
+  function toast(msg, ms) {
+    toastEl.textContent = msg;
+    toastEl.classList.add('on');
+    clearTimeout(toastT);
+    toastT = setTimeout(function () { toastEl.classList.remove('on'); }, ms || 2600);
+  }
+  function busy(on) { loadEl.classList.toggle('hidden', !on); }
+
+  /* ---------------------------- книга ---------------------------- */
+  function bookKey(title, paras) {
+    var sample = '';
+    if (paras && paras.length) sample = (paras[0] || []).map(function (r) { return r.t; }).join('').slice(0, 40);
+    return title + '|' + (paras ? paras.length : 0) + '|' + sample;
+  }
+
+  function showBook(title, paras, src) {
+    if (!paras || !paras.length) { toast('В файле не нашлось текста'); return; }
+    st.title = title || 'Книга';
+    st.paras = paras;
+    st.bookId = (src && src.id) ? src.id : '';
+    st.meta = (src && src.meta) ? src.meta : null;
+    st.key = bookKey(st.title, paras);
+    st.ready = false;
+    st.lines = [];
+    st.rows = [];
+    st.cur = 0;
+    bmLoad();
+    titleEl.textContent = st.title;
+    titleEl.title = st.title;
+    homeEl.classList.add('hidden');
+    readerEl.classList.remove('hidden');
+
+    layout();
+    var resume = null;
+    if (src && typeof src.resumeLine === 'number') resume = src.resumeLine;
+    else {
+      var saved = st.key ? storeGet('pos:' + st.key, null) : null;
+      if (saved && typeof saved.line === 'number') resume = saved.line;
+    }
+    var ask = false;
+    if (typeof resume === 'number' && resume > 0 && st.lines.length) {
+      ask = true;
+      st.cur = 0;
+      if (st.meta) st.meta.line = Math.round(resume);
+    } else if (typeof resume === 'number' && st.lines.length) {
+      st.cur = Math.max(0, Math.min(st.lines.length - 1, Math.round(resume)));
+    }
+    st.ready = true;
+    stage.scrollTop = 0;
+    follow();
+    render();
+    place();
+    hud();
+    updateStar();
+    bmRender();
+    doc.title = st.title + ' — Строчка';
+    if (ask) askResume(Math.round(resume));
+    else savePosNow();
+  }
+
+  function askResume(line) {
+    if (!resumeDlg) return;
+    st.pendingResume = line;
+    var num = String(line + 1);
+    if ($('#resumeNum')) $('#resumeNum').textContent = num;
+    if ($('#resumeNum2')) $('#resumeNum2').textContent = num;
+    if ($('#resumeTotal')) $('#resumeTotal').textContent = String(st.lines.length);
+    resumeDlg.classList.remove('hidden');
+    setTimeout(function () {
+      var yes = $('#resumeYes');
+      if (yes) yes.focus();
+    }, 60);
+  }
+
+  function closeResume() {
+    if (resumeDlg) resumeDlg.classList.add('hidden');
+  }
+
+  function resumeYes() {
+    var line = st.pendingResume;
+    st.pendingResume = null;
+    closeResume();
+    if (typeof line === 'number') go(line);
+  }
+
+  function resumeNo() {
+    st.pendingResume = null;
+    closeResume();
+    go(0);
+    toast('Начинаем с начала');
+  }
+
+  function resumeOpen() {
+    return resumeDlg && !resumeDlg.classList.contains('hidden');
+  }
+
+  function fail(err) {
+    var msg = (err && err.message) ? err.message : String(err);
+    toast('Не получилось открыть файл: ' + msg, 5000);
+  }
+
+  function storeBook(name, bytes, title) {
+    if (!Store) return Promise.resolve(null);
+    var id = Store.idFor(name, bytes);
+    return Store.getMeta(id).then(function (meta) {
+      var info = {
+        id: id, name: name, title: title, size: bytes.length,
+        added: (meta && meta.added) || Date.now(),
+        lastRead: Date.now(), line: 0, total: 0
+      };
+      var resume = (meta && typeof meta.line === 'number') ? meta.line : undefined;
+      var copy = null;
+      try { copy = bytes.buffer.slice(0); } catch (e) { copy = null; }
+      var saving = copy ? Store.putFile(id, copy, name) : Promise.resolve(true);
+      return saving.then(function () {
+        return { id: id, meta: info, resumeLine: resume };
+      });
+    });
+  }
+
+  function openBuffer(name, bytes) {
+    busy(true);
+    return P.parseFile(name, bytes).then(function (res) {
+      return storeBook(name, bytes, res.title).then(function (src) {
+        busy(false);
+        showBook(res.title, res.paragraphs, src);
+        renderHistory();
+      });
+    }, function (err) {
+      if (err && err.code === 'PDF') return openPdf(name, err.bytes);
+      busy(false);
+      fail(err);
+    });
+  }
+
+  // файл, выбранный в системном окне приложения
+  window.__chitalkaOpenFile = function (name, b64) {
+    try {
+      var bin = atob(b64), n = bin.length, u8 = new Uint8Array(n), i;
+      for (i = 0; i < n; i++) u8[i] = bin.charCodeAt(i);
+      busy(true);
+      setTimeout(function () { openBuffer(name, u8); }, 20);
+    } catch (e) { busy(false); fail(e); }
+  };
+
+  /* ---------------------------- PDF ---------------------------- */
+  function openPdf(name, bytes) {
+    busy(true);
+    setTimeout(function () {
+      var pages = null, err = null, paras = null;
+      try { pages = P.pdfExtract(bytes); } catch (e) { err = e; }
+      if (pages) {
+        try { paras = P.pdfParagraphs(pages); } catch (e2) { paras = null; }
+      }
+      busy(false);
+
+      if (!paras || paras.length < 2) {
+        // запасной путь в приложении для Mac: системный PDFKit
+        if (window.chitalkaNative && window.webkit && window.webkit.messageHandlers &&
+            window.webkit.messageHandlers.chitalka) {
+          busy(true);
+          openPdfNative(name, bytes);
+          return;
+        }
+        if (err) toast('PDF не открылся: ' + err.message, 6000);
+        else if (pages && pages.length) toast('В PDF нет текстового слоя — это скан. Нужен файл с текстом.', 6000);
+        else toast('PDF не распознан. Попробуйте пересохранить его или открыть в формате EPUB/TXT.', 6000);
+        return;
+      }
+      storeBook(name, bytes, P.baseName(name)).then(function (src) {
+        showBook(P.baseName(name), paras, src);
+        renderHistory();
+      });
+    }, 30);
+    return Promise.resolve();
+  }
+
+  function toBase64(u8) {
+    var chunk = 0x8000, out = '', i;
+    for (i = 0; i < u8.length; i += chunk) {
+      out += String.fromCharCode.apply(null, u8.subarray(i, i + chunk));
+    }
+    return btoa(out);
+  }
+
+  function openPdfNative(name, bytes) {
+    busy(true);
+    try {
+      window.webkit.messageHandlers.chitalka.postMessage({
+        cmd: 'pdf',
+        title: P.baseName(name),
+        data: toBase64(bytes)
+      });
+    } catch (e) {
+      busy(false);
+      fail(e);
+    }
+    return Promise.resolve();
+  }
+
+  // приходит из приложения (PDFKit)
+  window.__chitalkaPdfResult = function (obj) {
+    try {
+      var pages = (obj.pages || []).map(function (lines) {
+        return (lines || []).map(function (l) { return { text: l.text, right: l.right }; });
+      });
+      var paras = P.pdfParagraphs(pages);
+      busy(false);
+      if (!paras.length) { toast('В PDF нет текстового слоя — это скан. Нужен файл с текстом.', 5200); return; }
+      showBook(obj.title || 'PDF', paras);
+    } catch (e) { busy(false); fail(e); }
+  };
+  window.__chitalkaPdfError = function (msg) {
+    busy(false);
+    toast('PDF не открылся: ' + msg, 5000);
+  };
+
+  /* ---------------------------- файлы ---------------------------- */
+  function openFile(file) {
+    if (!file) return;
+    var reader = new FileReader();
+    reader.onload = function () {
+      try {
+        var bytes = new Uint8Array(reader.result);
+        busy(true);
+        setTimeout(function () { openBuffer(file.name, bytes); }, 40);
+      } catch (e) { busy(false); fail(e); }
+    };
+    reader.onerror = function () { busy(false); toast('Не удалось прочитать файл'); };
+    reader.readAsArrayBuffer(file);
+  }
+
+  var dragDepth = 0;
+  function wireDrop() {
+    doc.addEventListener('dragenter', function (e) {
+      if (!e.dataTransfer) return;
+      e.preventDefault(); dragDepth++;
+      $('#drop').classList.add('over');
+    });
+    doc.addEventListener('dragover', function (e) {
+      if (!e.dataTransfer) return;
+      e.preventDefault();
+      try { e.dataTransfer.dropEffect = 'copy'; } catch (err) { }
+    });
+    doc.addEventListener('dragleave', function () {
+      dragDepth = Math.max(0, dragDepth - 1);
+      if (!dragDepth) $('#drop').classList.remove('over');
+    });
+    doc.addEventListener('drop', function (e) {
+      e.preventDefault();
+      dragDepth = 0;
+      $('#drop').classList.remove('over');
+      if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length) openFile(e.dataTransfer.files[0]);
+    });
+  }
+
+  /* ---------------------------- интерфейс ---------------------------- */
+  var suppressClick = 0;
+
+  function wireUI() {
+    var pick = $('#pick');
+    if (pick) {
+      pick.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('#file').click(); }
+      });
+      // в приложении для Mac покажем системное окно выбора через приложение
+      if (window.chitalkaNative && window.webkit && window.webkit.messageHandlers &&
+          window.webkit.messageHandlers.chitalka && pick.tagName !== 'LABEL') {
+        pick.addEventListener('click', function () {
+          window.webkit.messageHandlers.chitalka.postMessage({ cmd: 'openPanel' });
+        });
+      }
+    }
+    $('#file').addEventListener('change', function (e) {
+      if (e.target.files && e.target.files[0]) openFile(e.target.files[0]);
+      e.target.value = '';
+    });
+    $('#demo').addEventListener('click', function () {
+      showBook('Пример: как читать с рамкой', P.textToParagraphs(DEMO));
+    });
+    $('#howto').addEventListener('click', function () { openSheet(helpSheet); });
+    $('#back').addEventListener('click', function () {
+      readerEl.classList.add('hidden');
+      homeEl.classList.remove('hidden');
+      doc.title = 'Строчка';
+    });
+    $('#set').addEventListener('click', function () { openSheet(sheet); });
+    $('#sheetClose').addEventListener('click', closeSheets);
+    $('#sheetBg').addEventListener('click', closeSheets);
+    $('#helpClose').addEventListener('click', closeSheets);
+    $('#helpBg').addEventListener('click', closeSheets);
+    $('#bm').addEventListener('click', bmToggle);
+    $('#bmAdd').addEventListener('click', bmToggle);
+    $('#next').addEventListener('click', function () { go(st.cur + 1); });
+    $('#prev').addEventListener('click', function () { go(st.cur - 1); });
+    $('#reset').addEventListener('click', function () {
+      S = copy(DEFAULTS);
+      syncControls();
+      applySettings(true);
+      toast('Настройки сброшены');
+    });
+
+    var segs = doc.querySelectorAll('.seg'), i;
+    for (i = 0; i < segs.length; i++) {
+      (function (seg) {
+        var key = seg.getAttribute('data-key');
+        seg.addEventListener('click', function (e) {
+          if (e.target.tagName !== 'BUTTON') return;
+          S[key] = e.target.getAttribute('data-val');
+          syncControls();
+          applySettings(true);
+        });
+      })(segs[i]);
+    }
+
+    function bindRange(id, key, labelId, fmt) {
+      var el = $(id);
+      el.addEventListener('input', function () {
+        var v = parseFloat(el.value);
+        S[key] = v;
+        if (labelId) $(labelId).textContent = fmt ? fmt(v) : v;
+        clearTimeout(layoutT);
+        applySettings(true);
+      });
+      el.addEventListener('change', function () { syncControls(); });
+    }
+    bindRange('#rng-size', 'size', '#lbl-size');
+    bindRange('#rng-lh', 'lh', '#lbl-lh', function (v) { return String(v.toFixed(2)).replace(/0$/, ''); });
+    bindRange('#rng-ls', 'ls', '#lbl-ls', function (v) { return String(v.toFixed(1)).replace(/\.0$/, ''); });
+    bindRange('#rng-width', 'width', '#lbl-width');
+    bindRange('#rng-frame', 'frame', '#lbl-frame');
+
+    $('#rng-dim').addEventListener('input', function () {
+      S.dim = parseFloat(this.value);
+      $('#lbl-dim').textContent = S.dim + '%';
+      applySettings(false);
+    });
+
+    $('#chk-nums').addEventListener('change', function () { S.nums = this.checked; applySettings(true); });
+    $('#chk-dimMargins').addEventListener('change', function () { S.dimMargins = this.checked; applySettings(true); });
+    $('#chk-smooth').addEventListener('change', function () { S.smooth = this.checked; applySettings(false); });
+    $('#chk-red').addEventListener('change', function () { S.redBar = this.checked; applySettings(true); });
+    $('#chk-just').addEventListener('change', function () { S.justify = this.checked; applySettings(true); });
+    $('#rng-redw').addEventListener('input', function () {
+      S.redWidth = parseFloat(this.value);
+      $('#lbl-redw').textContent = S.redWidth;
+      applySettings(true);
+    });
+
+    $('#resumeYes').addEventListener('click', resumeYes);
+    $('#resumeNo').addEventListener('click', resumeNo);
+
+    /* меню и новые окна */
+    $('#menuBtn').addEventListener('click', function () { openSheet(menuSheet); });
+    $('#searchBtn').addEventListener('click', openSearch);
+    $('#mToc').addEventListener('click', function () { closeSheets(); renderToc(); openSheet(tocSheet); });
+    $('#mPages').addEventListener('click', function () { closeSheets(); renderPages(); openSheet(pageSheet); });
+    $('#mSearch').addEventListener('click', function () { closeSheets(); openSearch(); });
+    $('#mBm').addEventListener('click', function () { closeSheets(); bmRender(); openSheet(sheet); });
+    $('#mHistory').addEventListener('click', function () { closeSheets(); renderHistory(); openSheet(historySheet); });
+    $('#mSettings').addEventListener('click', function () { closeSheets(); openSheet(sheet); });
+    $('#mHelp').addEventListener('click', function () { closeSheets(); openSheet(helpSheet); });
+
+    var closers = doc.querySelectorAll('[data-close]');
+    for (var ci = 0; ci < closers.length; ci++) {
+      closers[ci].addEventListener('click', closeSheets);
+    }
+
+    $('#searchGo').addEventListener('click', function () { runSearch($('#searchInput').value); });
+    $('#searchInput').addEventListener('keydown', function (e) {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        var v = this.value.replace(/^\s+|\s+$/g, '');
+        if (st.search.hits.length && st.search.q === v) searchStep(1);
+        else runSearch(v);
+      }
+    });
+    var searchT = 0;
+    $('#searchInput').addEventListener('input', function () {
+      var v = this.value;
+      clearTimeout(searchT);
+      searchT = setTimeout(function () { if (v.length >= 3) runSearch(v); }, 350);
+    });
+
+    $('#pageRange').addEventListener('input', function () {
+      gotoPage(parseInt(this.value, 10) || 1);
+    });
+    $('#pageFirst').addEventListener('click', function () { gotoPage(1); });
+    $('#pageLast').addEventListener('click', function () { gotoPage(st.pages); });
+
+    $('#historyClear').addEventListener('click', function () {
+      if (!Store) return;
+      Store.clear().then(function () { renderHistory(); toast('История очищена'); });
+    });
+
+    $('#rng-bright').addEventListener('input', function () {
+      S.bright = parseFloat(this.value);
+      $('#lbl-bright').textContent = S.bright + '%';
+      applySettings(false);
+    });
+
+    stage.addEventListener('scroll', onScroll, { passive: true });
+
+    /* колесо / тачпад */
+    var acc = 0, wheelT = 0;
+    stage.addEventListener('wheel', function (e) {
+      if (e.ctrlKey || e.metaKey) return;
+      e.preventDefault();
+      var d = e.deltaY;
+      if (Math.abs(e.deltaX) > Math.abs(d)) d = e.deltaX;
+      if (e.deltaMode === 1) d *= 16; else if (e.deltaMode === 2) d *= (stage.clientHeight || 600);
+      acc += d;
+      var step = Math.max(16, st.lineH * 0.72);
+      var k = acc > 0 ? Math.floor(acc / step) : Math.ceil(acc / step);
+      if (k) { go(st.cur + k); acc -= k * step; }
+      clearTimeout(wheelT);
+      wheelT = setTimeout(function () { acc = 0; }, 190);
+    }, { passive: false });
+
+    /* свайпы */
+    var tY = 0, tX = 0, tOn = false;
+    stage.addEventListener('touchstart', function (e) {
+      if (e.touches.length === 1) { tOn = true; tY = e.touches[0].clientY; tX = e.touches[0].clientX; }
+    }, { passive: true });
+    stage.addEventListener('touchmove', function (e) {
+      if (!tOn) return;
+      if (e.cancelable) e.preventDefault();
+    }, { passive: false });
+    stage.addEventListener('touchend', function (e) {
+      if (!tOn) return;
+      tOn = false;
+      var t = e.changedTouches[0];
+      var dy = tY - t.clientY, dx = tX - t.clientX;
+      if (Math.abs(dy) > Math.abs(dx) && Math.abs(dy) > 26) {
+        var k = Math.max(1, Math.round(Math.abs(dy) / Math.max(18, st.lineH)));
+        go(st.cur + (dy > 0 ? k : -k));
+        suppressClick = Date.now() + 400;
+      }
+    }, { passive: true });
+
+    /* тап по строке */
+    docEl.addEventListener('click', function (e) {
+      if (Date.now() < suppressClick) return;
+      var y = e.clientY - docEl.getBoundingClientRect().top;
+      var i2 = findRow(y);
+      if (st.rows[i2] && st.rows[i2].li >= 0) go(st.rows[i2].li);
+    });
+
+    window.addEventListener('resize', function () {
+      if (!st.paras.length) return;
+      clearTimeout(window._rt);
+      window._rt = setTimeout(function () { layout(); render(); follow(); place(); }, 180);
+    });
+
+    window.addEventListener('orientationchange', function () {
+      setTimeout(function () { if (st.paras.length) { layout(); render(); follow(); place(); } }, 300);
+    });
+
+    doc.addEventListener('keydown', onKey);
+  }
+
+  function onKey(e) {
+    var k = e.key;
+    if (resumeOpen()) {
+      if (k === 'Enter' || k === 'д' || k === 'Д' || k === 'l' || k === 'L') { e.preventDefault(); resumeYes(); return; }
+      if (k === 'Escape' || k === 'n' || k === 'N' || k === 'т' || k === 'Т') { e.preventDefault(); resumeNo(); return; }
+      if (k === 'Tab') return;
+      e.preventDefault();
+      return;
+    }
+    if (k === 'Escape') {
+      if (sheetOpen()) { closeSheets(); e.preventDefault(); return; }
+      if (!readerEl.classList.contains('hidden')) { $('#back').click(); e.preventDefault(); return; }
+      return;
+    }
+    if ((e.ctrlKey || e.metaKey) && (k === 'f' || k === 'F')) {
+      e.preventDefault();
+      openSearch();
+      return;
+    }
+    if (sheetOpen()) return;
+    if (readerEl.classList.contains('hidden') || !st.lines.length) return;
+    var tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : '';
+    if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
+
+    var handled = true;
+    switch (k) {
+      case 'ArrowDown': case 'Down': go(st.cur + 1); break;
+      case 'ArrowRight': case 'Right': go(st.cur + 1); break;
+      case 'PageDown': go(st.cur + pageLines()); break;
+      case ' ': case 'Spacebar':
+        if (e.shiftKey) go(st.cur - 1); else go(st.cur + 1);
+        break;
+      case 'ArrowUp': case 'Up': go(st.cur - 1); break;
+      case 'ArrowLeft': case 'Left': go(st.cur - 1); break;
+      case 'PageUp': go(st.cur - pageLines()); break;
+      case 'Home': go(0); break;
+      case 'End': go(st.lines.length - 1); break;
+      case '+': case '=':
+        S.frame = Math.min(8, S.frame + 1); applySettings(false); syncControls();
+        toast('Рамка: ' + S.frame + (S.frame === 1 ? ' строка' : ' строк'));
+        break;
+      case '-': case '_':
+        S.frame = Math.max(1, S.frame - 1); applySettings(false); syncControls();
+        toast('Рамка: ' + S.frame + (S.frame === 1 ? ' строка' : ' строк'));
+        break;
+      case '0':
+        S.dim = S.dim > 5 ? 0 : DEFAULTS.dim;
+        $('#rng-dim').value = S.dim; $('#lbl-dim').textContent = S.dim + '%';
+    $('#rng-bright').value = S.bright; $('#lbl-bright').textContent = S.bright + '%';
+        applySettings(false);
+        toast(S.dim ? 'Затемнение ' + S.dim + '%' : 'Затемнение выключено');
+        break;
+      case 'n': case 'N': case 'т': case 'Т':
+        S.nums = !S.nums; applySettings(true); syncControls();
+        toast(S.nums ? 'Номера строк включены' : 'Номера строк выключены');
+        break;
+      case 'm': case 'M': case 'ь': case 'Ь': bmToggle(); break;
+      case '/': case '?': openSearch(); break;
+      case 'g': case 'G': case 'п': case 'П':
+        var v = window.prompt('Номер строки (1–' + st.lines.length + ')', String(st.cur + 1));
+        if (v) {
+          var num = parseInt(v, 10);
+          if (isFinite(num)) go(num - 1);
+        }
+        break;
+      default: handled = false;
+    }
+    if (handled) e.preventDefault();
+  }
+
+
+  /* ---------------------------- поиск по тексту ---------------------------- */
+  function normalize(s) {
+    return String(s).toLowerCase().replace(/ё/g, 'е');
+  }
+
+  function searchItem(hit) {
+    var orig = st.paraText[hit.pi] || '';
+    var from = Math.max(0, hit.pos - 45);
+    var to = Math.min(orig.length, hit.pos + 85);
+    var snippet = (from > 0 ? '…' : '') + orig.slice(from, to) + (to < orig.length ? '…' : '');
+    var line = st.paraLines[hit.pi] || 0;
+    var d = doc.createElement('div');
+    d.className = 'item';
+    var n = doc.createElement('div');
+    n.className = 'num';
+    n.textContent = 'стр. ' + (line + 1);
+    var t = doc.createElement('div');
+    t.className = 'tx';
+    t.textContent = snippet.replace(/\s+/g, ' ');
+    d.appendChild(n); d.appendChild(t);
+    d.addEventListener('click', function () {
+      go(line);
+      closeSheets();
+    });
+    return d;
+  }
+
+  function runSearch(q) {
+    q = String(q || '').replace(/^\s+|\s+$/g, '');
+    st.search.q = q;
+    st.search.hits = [];
+    st.search.idx = -1;
+    var list = $('#searchList'), info = $('#searchInfo');
+    if (!list) return;
+    list.innerHTML = '';
+    if (q.length < 2) {
+      if (info) info.textContent = 'Введите хотя бы два символа';
+      return;
+    }
+    var needle = normalize(q);
+    var hits = [], i, pos;
+    for (i = 0; i < st.paraText.length && hits.length < 400; i++) {
+      var text = normalize(st.paraText[i] || '');
+      pos = text.indexOf(needle);
+      while (pos >= 0 && hits.length < 400) {
+        hits.push({ pi: i, pos: pos });
+        pos = text.indexOf(needle, pos + needle.length);
+      }
+    }
+    st.search.hits = hits;
+    if (info) {
+      info.textContent = hits.length
+        ? ('найдено: ' + hits.length + (hits.length >= 400 ? ' (показаны первые 400)' : ''))
+        : 'ничего не найдено';
+    }
+    if (!hits.length) return;
+    var frag = doc.createDocumentFragment();
+    for (i = 0; i < hits.length; i++) frag.appendChild(searchItem(hits[i]));
+    list.appendChild(frag);
+  }
+
+  function searchStep(dir) {
+    var hits = st.search.hits;
+    if (!hits.length) return;
+    st.search.idx = (st.search.idx + dir + hits.length) % hits.length;
+    var line = st.paraLines[hits[st.search.idx].pi] || 0;
+    go(line);
+    toast('Совпадение ' + (st.search.idx + 1) + ' из ' + hits.length);
+  }
+
+  function openSearch() {
+    openSheet(searchSheet);
+    var input = $('#searchInput');
+    setTimeout(function () { if (input) input.focus(); }, 60);
+    if (st.search.q && !st.search.hits.length) runSearch(st.search.q);
+  }
+
+  /* ---------------------------- содержание ---------------------------- */
+  function tocItem(it) {
+    var d = doc.createElement('div');
+    d.className = 'item';
+    var n = doc.createElement('div');
+    n.className = 'num';
+    n.textContent = 'стр. ' + (it.line + 1);
+    var t = doc.createElement('div');
+    t.className = 'tx';
+    t.textContent = it.text;
+    d.appendChild(n); d.appendChild(t);
+    d.addEventListener('click', function () {
+      go(it.line);
+      closeSheets();
+    });
+    return d;
+  }
+
+  function renderToc() {
+    var box = $('#tocList');
+    if (!box) return;
+    box.innerHTML = '';
+    var items = st.headings.slice(), i;
+    if (!items.length) {
+      // глав нет — показываем страницы
+      var line, txt;
+      for (i = 0; i < st.pages; i++) {
+        line = Math.min(st.lines.length - 1, i * st.pageSize);
+        txt = '';
+        if (st.lines[line] && st.paraText[st.lines[line].pi]) {
+          txt = ' — ' + st.paraText[st.lines[line].pi].replace(/\s+/g, ' ').slice(0, 55);
+        }
+        items.push({ line: line, text: 'Страница ' + (i + 1) + txt });
+      }
+    }
+    if (!items.length) {
+      box.innerHTML = '<div class="empty">В этом тексте не нашлось ни глав, ни страниц</div>';
+      return;
+    }
+    var frag = doc.createDocumentFragment();
+    for (i = 0; i < items.length; i++) frag.appendChild(tocItem(items[i]));
+    box.appendChild(frag);
+  }
+
+  /* ---------------------------- страницы ---------------------------- */
+  function renderPages() {
+    var page = Math.floor(st.cur / (st.pageSize || 1)) + 1;
+    var big = $('#pageBig'), of = $('#pageOf'), range = $('#pageRange');
+    if (big) big.textContent = String(page);
+    if (of) of.textContent = 'из ' + st.pages;
+    if (range) {
+      range.max = String(st.pages);
+      range.value = String(page);
+    }
+  }
+
+  function gotoPage(n) {
+    n = Math.max(1, Math.min(st.pages || 1, n));
+    go((n - 1) * (st.pageSize || 1));
+    renderPages();
+  }
+
+  /* ---------------------------- история ---------------------------- */
+  function historyItem(it) {
+    var d = doc.createElement('div');
+    d.className = 'item';
+    var pct = (it.total > 0) ? Math.round(100 * ((it.line || 0) + 1) / it.total) : 0;
+    var n = doc.createElement('div');
+    n.className = 'num';
+    n.textContent = pct + '%';
+    var t = doc.createElement('div');
+    t.className = 'tx';
+    t.textContent = it.title || it.name || 'Книга';
+    var del = doc.createElement('button');
+    del.className = 'kill';
+    del.textContent = '✕';
+    del.title = 'Убрать из истории';
+    del.addEventListener('click', function (e) {
+      e.stopPropagation();
+      if (Store) Store.remove(it.id).then(renderHistory);
+    });
+    d.appendChild(n); d.appendChild(t); d.appendChild(del);
+    d.addEventListener('click', function () { openFromHistory(it.id); });
+    return d;
+  }
+
+  function fillHistory(box, items) {
+    if (!box) return;
+    box.innerHTML = '';
+    if (!items.length) {
+      box.innerHTML = '<div class="empty">Пока ничего не открывали</div>';
+      return;
+    }
+    var frag = doc.createDocumentFragment(), i;
+    for (i = 0; i < items.length; i++) frag.appendChild(historyItem(items[i]));
+    box.appendChild(frag);
+  }
+
+  function renderHistory() {
+    if (!Store) return;
+    Store.list().then(function (items) {
+      fillHistory($('#historyList'), items);
+      var top = items.slice(0, 3);
+      fillHistory($('#homeHistoryList'), top);
+      var hh = $('#homeHistory');
+      if (hh) hh.classList.toggle('hidden', items.length === 0);
+    });
+  }
+
+  function openFromHistory(id) {
+    if (!Store) return;
+    closeSheets();
+    busy(true);
+    Store.getMeta(id).then(function (meta) {
+      return Store.getFile(id).then(function (bytes) {
+        if (!bytes) {
+          busy(false);
+          toast('Файл книги не сохранился — откройте его заново', 4200);
+          return;
+        }
+        return openBuffer(meta && meta.name ? meta.name : 'Книга', new Uint8Array(bytes));
+      });
+    });
+  }
+
+  /* ---------------------------- встроенный пример ---------------------------- */
+  var DEMO = [
+    'Как читать с рамкой',
+    '',
+    'Рамка — это окно, которое стоит на одной строке и идёт вместе с вашим взглядом. Всё остальное на странице приглушается, поэтому глазу не за что зацепиться, кроме нужной строки.',
+    '',
+    'Нажмите стрелку вниз — рамка сдвинется на строку вперёд. Нажмите стрелку вверх — вернётся назад. Каждое нажатие — ровно одна строка, ни больше, ни меньше.',
+    '',
+    'Если строка длинная и не помещается в окно, рамку можно сделать выше: клавиша «плюс» добавляет строку, «минус» убирает.',
+    '',
+    'Номера строк по краям помогают не потеряться: по ним легко сказать «я на сто двенадцатой строке» и вернуться туда же.',
+    '',
+    'Скорость чтения у каждого своя. Кто-то проходит страницу за десять минут, кто-то за час. Рамка не торопит: она ждёт, пока вы дочитаете строку, а потом идёт дальше.',
+    '',
+    'Попробуйте пройти этот текст до конца — по одной строке. Через несколько абзацев рука сама начнёт нажимать в такт чтению.'
+  ].join('\n');
+
+  /* ---------------------------- старт ---------------------------- */
+  function boot() {
+    try {
+      bootInner();
+    } catch (e) {
+      if (window.__chitalkaErr) window.__chitalkaErr(((e && e.message) || String(e)) + (e && e.stack ? '\n' + String(e.stack).split('\n').slice(0, 4).join('\n') : ''));
+      else throw e;
+    }
+  }
+
+  var booted = false;
+
+  function bootInner() {
+    if (booted) return;
+    booted = true;
+    homeEl.classList.remove('hidden');
+
+    // офлайн-режим при установке на домашний экран (нужен https или localhost)
+    try {
+      if (window.navigator && navigator.serviceWorker &&
+          (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
+        navigator.serviceWorker.register('sw.js')['catch'](function () { });
+      }
+    } catch (e) { }
+    wireDrop();
+    wireUI();
+    syncControls();
+    applySettings(false);
+    loadLanInfo();
+    renderHistory();
+    if (window.chitalkaNative) {
+      var dt = $('#dropTitle'), ds = doc.querySelector('.drop-s'), hf = doc.querySelector('.home-foot');
+      if (dt) dt.textContent = 'Откройте книгу';
+      if (ds) ds.textContent = 'файл остаётся на компьютере';
+      if (hf) hf.innerHTML = 'Стрелки <kbd>↓</kbd> <kbd>↑</kbd> листают по строке.<br>Тачпад и свайпы тоже работают.';
+    }
+    if (location.hash.indexOf('#demo') === 0) {
+      showBook('Пример: как читать с рамкой', P.textToParagraphs(DEMO));
+    }
+    window.addEventListener('beforeunload', function () {
+      if (st.key) storeSet('pos:' + st.key, { line: st.cur });
+    });
+  }
+
+  if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', boot);
+  else boot();
+
+  window.Chitalka = {
+    state: st, settings: S, go: go, open: showBook,
+    _pdf: { extract: P.pdfExtract, paragraphs: P.pdfParagraphs },
+    _ui: {
+      search: runSearch, searchStep: searchStep, toc: renderToc,
+      pages: renderPages, gotoPage: gotoPage, history: renderHistory,
+      openBuffer: openBuffer, savePos: savePosNow
+    }
+  };
+})();
+
+</script>
+</body>
+</html>
