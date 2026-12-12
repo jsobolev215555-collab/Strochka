@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-title" content="Строчка">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="author" content="Соболев Евгений Алексеевич">
-<meta name="strochka-version" content="1.0.1">
+<meta name="strochka-version" content="1.0.2">
 <meta name="copyright" content="© 2026 Соболев Евгений Алексеевич. Строчка — чтение без границ.">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#fbfaf7">
@@ -608,7 +608,7 @@
 <div id="toast"></div>
 <div id="load" class="hidden"><div class="spinner"></div></div>
 
-<input type="file" id="file" class="vh">
+<input type="file" id="file" class="vh" accept="*/*">
 
 <script>
   window.__chitalkaErr = function (msg) {
@@ -2950,6 +2950,13 @@
     });
   }
 
+  function focusForKeys() {
+    try {
+      if (doc.body && doc.body.focus) doc.body.focus();
+      if (window.focus) window.focus();
+    } catch (e) { }
+  }
+
   function openBuffer(name, bytes) {
     busy(true);
     return P.parseFile(name, bytes).then(function (res) {
@@ -3289,10 +3296,30 @@
     });
 
     doc.addEventListener('keydown', onKey);
+    window.addEventListener('keydown', onKey, true);
+    try {
+      doc.body.setAttribute('tabindex', '0');
+      doc.body.style.outline = 'none';
+    } catch (e) { }
+  }
+
+  // старые движки (ридеры, старые WebKit) присылают только keyCode
+  var KEYMAP = {
+    8: 'Backspace', 9: 'Tab', 13: 'Enter', 27: 'Escape', 32: ' ',
+    33: 'PageUp', 34: 'PageDown', 35: 'End', 36: 'Home',
+    37: 'ArrowLeft', 38: 'ArrowUp', 39: 'ArrowRight', 40: 'ArrowDown',
+    175: 'PageUp', 176: 'PageDown'
+  };
+
+  function keyOf(e) {
+    var k = e.key;
+    if (k && k !== 'Unidentified') return k;
+    var c = e.keyCode || e.which || 0;
+    return KEYMAP[c] || '';
   }
 
   function onKey(e) {
-    var k = e.key;
+    var k = keyOf(e);
     if (resumeOpen()) {
       if (k === 'Enter' || k === 'д' || k === 'Д' || k === 'l' || k === 'L') { e.preventDefault(); resumeYes(); return; }
       if (k === 'Escape' || k === 'n' || k === 'N' || k === 'т' || k === 'Т') { e.preventDefault(); resumeNo(); return; }
@@ -3648,6 +3675,17 @@
     if (booted) return;
     booted = true;
     homeEl.classList.remove('hidden');
+
+    if (window.__BOOK_FILE__ && !window.__BOOK_DONE__) {
+      window.__BOOK_DONE__ = 1;
+      try {
+        var b64 = String(window.__BOOK_FILE__.data || '');
+        var bin = window.atob(b64);
+        var arr = new Uint8Array(bin.length);
+        for (var i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+        openBuffer(String(window.__BOOK_FILE__.name || 'книга'), arr);
+      } catch (e) { }
+    }
 
     setTimeout(checkUpdate, 2500);
 
