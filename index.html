@@ -8,6 +8,7 @@
 <meta name="apple-mobile-web-app-title" content="Строчка">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="author" content="Соболев Евгений Алексеевич">
+<meta name="strochka-version" content="1.0.1">
 <meta name="copyright" content="© 2026 Соболев Евгений Алексеевич. Строчка — чтение без границ.">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#fbfaf7">
@@ -261,6 +262,14 @@
   .dlg-b { display: flex; gap: 10px; }
   .dlg-b .btn { flex: 1 1 0; }
 
+  #updBar {
+    position: fixed; left: 12px; right: 12px; bottom: 14px; z-index: 60;
+    display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+    padding: 10px 12px; border-radius: 12px;
+    background: var(--panel); color: var(--fg); border: 1px solid var(--line);
+    box-shadow: 0 8px 26px rgba(0,0,0,.14); font-size: 13.5px;
+  }
+  #updBar .mini { padding: 6px 10px; font-size: 12.5px; }
   #toast {
     position: fixed; left: 50%; bottom: 78px; transform: translateX(-50%);
     background: var(--fg); color: var(--bg); padding: 9px 15px; border-radius: 10px;
@@ -3572,6 +3581,55 @@
     'Попробуйте пройти этот текст до конца — по одной строке. Через несколько абзацев рука сама начнёт нажимать в такт чтению.'
   ].join('\n');
 
+  /* ---------------------------- обновление ---------------------------- */
+
+  var UPDATE_URL = 'https://raw.githubusercontent.com/jsobolev215555-collab/Strochka/main/version.json';
+  var UPDATE_FILE = 'https://raw.githubusercontent.com/jsobolev215555-collab/Strochka/main/strochka.html';
+
+  function vnum(v) {
+    return String(v || '').split('.').map(function (x) { return parseInt(x, 10) || 0; });
+  }
+  function isNewer(remote, local) {
+    var a = vnum(remote), b = vnum(local), i, n = Math.max(a.length, b.length);
+    for (i = 0; i < n; i++) {
+      if ((a[i] || 0) > (b[i] || 0)) return true;
+      if ((a[i] || 0) < (b[i] || 0)) return false;
+    }
+    return false;
+  }
+
+  function localVersion() {
+    var m = doc.querySelector('meta[name="strochka-version"]');
+    return m ? m.getAttribute('content') : '';
+  }
+
+  function showUpdate(version) {
+    var bar = $('#updBar'), txt = $('#updText'), go = $('#updGo'), close = $('#updClose');
+    if (!bar || !txt || !go) return;
+    txt.textContent = 'Вышла новая версия ' + version + '.';
+    bar.classList.remove('hidden');
+    go.onclick = function () { window.open(UPDATE_FILE, '_blank'); };
+    if (close) close.onclick = function () { bar.classList.add('hidden'); };
+  }
+
+  function checkUpdate() {
+    if (window.chitalkaNative) return; // в приложении обновление делает сама оболочка
+    var local = localVersion();
+    if (!local || !window.XMLHttpRequest) return;
+    var xhr = new XMLHttpRequest();
+    try {
+      xhr.open('GET', UPDATE_URL, true);
+      xhr.timeout = 8000;
+      xhr.onload = function () {
+        try {
+          var j = JSON.parse(xhr.responseText);
+          if (j && j.version && isNewer(j.version, local)) showUpdate(j.version);
+        } catch (e) { }
+      };
+      xhr.send();
+    } catch (e) { }
+  }
+
   /* ---------------------------- старт ---------------------------- */
   function boot() {
     try {
@@ -3588,6 +3646,8 @@
     if (booted) return;
     booted = true;
     homeEl.classList.remove('hidden');
+
+    setTimeout(checkUpdate, 2500);
 
     // офлайн-режим при установке на домашний экран (нужен https или localhost)
     try {
