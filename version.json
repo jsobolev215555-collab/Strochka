@@ -2,5 +2,6 @@
   "version": "1.0.1",
   "date": "2026-12-12",
   "file": "strochka.html",
+  "apk": "strochka.apk",
   "notes": "Ровный край, без рваных концовок, автообновление"
 }
