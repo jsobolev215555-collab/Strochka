@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-title" content="Строчка">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="author" content="Соболев Евгений Алексеевич">
-<meta name="strochka-version" content="1.0.4">
+<meta name="strochka-version" content="1.0.5">
 <meta name="copyright" content="© 2026 Соболев Евгений Алексеевич. Строчка — чтение без границ.">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#fbfaf7">
@@ -449,11 +449,8 @@
       <div class="grp" id="licGroup">
         <div class="grp-t">О программе</div>
         <div style="font-size:13.5px;line-height:1.6;color:var(--muted)">
-          <b style="color:var(--fg)">Строчка</b> — чтение без границ. Версия 1.0.4.<br>
-          © 2026 Соболев Евгений Алексеевич. Все права защищены.<br>
-          Лицензия простая (неисключительная), безвозмездная — см. LICENSE.txt.<br>
-          Программа защищена авторским правом: копирование и распространение
-          без разрешения автора не допускаются.
+          <b style="color:var(--fg)">Строчка</b> — чтение без границ. Версия 1.0.5.<br>
+          Создано: Соболев Евгений Алексеевич, 10 декабря 2026 г.
         </div>
       </div>
 
@@ -616,24 +613,6 @@
   </div>
 </div>
 
-<!-- лицензионное соглашение -->
-<div id="eula" class="lock hidden">
-  <div class="lock-card" style="text-align:left">
-    <div class="lock-t" style="text-align:center">Лицензионное соглашение</div>
-    <div id="eulaText" class="eula-text"></div>
-    <label class="chk" style="margin-top:12px">
-      <input type="checkbox" id="eulaOk"> Я принимаю условия
-    </label>
-    <div id="eulaErr" class="lock-err"></div>
-    <button class="btn primary wide" id="eulaGo" disabled>Продолжить</button>
-  </div>
-</div>
-
-<div id="updBar" class="hidden">
-  <span id="updText"></span>
-  <button class="btn mini primary" id="updGo">Скачать</button>
-  <button class="btn mini ghost" id="updClose">Позже</button>
-</div>
 <div id="toast"></div>
 <div id="load" class="hidden"><div class="spinner"></div></div>
 
@@ -736,7 +715,6 @@
 
   var ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
   var LKEY = 'strochka.license';
-  var TERMS_KEY = 'strochka.terms';
 
   /* ---------------------------- SHA-256 ---------------------------- */
   var K256 = [
@@ -936,19 +914,6 @@
     return info;
   }
 
-  function acceptTerms() {
-    if (state.info) {
-      state.info.accepted = Date.now();
-      writeLicense(state.info);
-      return;
-    }
-    try { root.localStorage.setItem(TERMS_KEY, JSON.stringify({ at: Date.now(), v: 1 })); } catch (e) { }
-  }
-
-  function termsAccepted() {
-    try { return !!root.localStorage.getItem(TERMS_KEY); } catch (e) { return false; }
-  }
-
   /* ---------------------------- распаковка ---------------------------- */
 
   function decrypt() {
@@ -1010,37 +975,7 @@
 
   /* ---------------------------- экраны ---------------------------- */
 
-  var EULA_TEXT = [
-    '<b>Программа для ЭВМ «Строчка — чтение без границ».</b> Правообладатель (лицензиар): ' +
-    '<b>Соболев Евгений Алексеевич</b>. © 2026.',
-    '<b>1. Предмет.</b> Лицензиар предоставляет лицензиату право использования Программы на ' +
-    'условиях простой (неисключительной) лицензии. Соглашение является лицензионным договором, ' +
-    'заключённым в упрощённом порядке (договор присоединения, п. 5 ст. 1286 ГК РФ).',
-    '<b>2. Способы использования.</b> Устанавливать Программу на устройство и использовать по ' +
-    'назначению — читать собственные книги и документы; изготавливать копию Программы для ' +
-    'архивных целей или для замены экземпляра (подп. 2 п. 1 ст. 1280 ГК РФ).',
-    '<b>3. Ограничения.</b> Не допускается без письменного разрешения лицензиара передавать, ' +
-    'распространять и продавать Программу или её копии; передавать права по настоящему ' +
-    'соглашению третьим лицам (п. 1 ст. 1238 ГК РФ); использовать Программу способами, прямо не ' +
-    'предусмотренными соглашением (п. 1 ст. 1235 ГК РФ); удалять или изменять информацию об ' +
-    'авторском праве (ст. 1300 ГК РФ).',
-    'Действия, предусмотренные ст. 1280 ГК РФ (в том числе исправление явных ошибок, изучение ' +
-    'Программы и её декомпилирование для обеспечения совместимости), допускаются в пределах, ' +
-    'установленных этой статьёй.',
-    '<b>4. Условия лицензии.</b> Лицензия безвозмездная, действует на территории Российской ' +
-    'Федерации в течение срока действия исключительного права на Программу.',
-    '<b>5. Данные.</b> Программа работает на устройстве пользователя: не передаёт книги и ' +
-    'сведения в сеть, не собирает персональные данные.',
-    '<b>6. Ответственность.</b> Программа предоставляется «как есть», без гарантий пригодности ' +
-    'для конкретных целей. Лицензиар не возмещает убытки, вызванные утратой данных, если иное ' +
-    'не предусмотрено законом.',
-    '<b>7. Нарушение ограничений.</b> При нарушении п. 3 лицензиар вправе требовать прекращения ' +
-    'использования, возмещения убытков или выплаты компенсации (ст. 1252, 1301 ГК РФ).',
-    '<b>8. Право.</b> Отношения регулируются законодательством Российской Федерации. ' +
-    'Обращения: easobolevpsy@mail.ru.',
-    'Начало использования Программы означает согласие с условиями настоящего соглашения ' +
-    '(п. 5 ст. 1286 ГК РФ).'
-  ].join('<br><br>');
+
 
   function showKeyScreen() {
     show('lock');
@@ -1058,7 +993,7 @@
       }
       if (err) err.textContent = '';
       hide('lock');
-      showEula();
+      start();
     }
 
     if (go) go.addEventListener('click', attempt);
@@ -1079,35 +1014,10 @@
     }
   }
 
-  function showEula() {
-    show('eula');
-    var text = document.getElementById('eulaText');
-    var ok = document.getElementById('eulaOk');
-    var go = document.getElementById('eulaGo');
-    if (text) text.innerHTML = EULA_TEXT;
-    if (ok) {
-      ok.checked = false;
-      if (go) go.disabled = true;
-      ok.onchange = function () { if (go) go.disabled = !ok.checked; };
-    }
-    if (go) {
-      go.onclick = function () {
-        if (!ok || !ok.checked) return;
-        acceptTerms();
-        hide('eula');
-        start();
-      };
-    }
-  }
-
   /* ---------------------------- запуск ---------------------------- */
 
   function boot() {
-    if (NO_KEY) {
-      if (termsAccepted()) return start();
-      showEula();
-      return;
-    }
+    if (NO_KEY) return start();
     var saved = readLicense();
     if (saved) {
       state.active = true;
