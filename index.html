@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-title" content="Строчка">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="author" content="Соболев Евгений Алексеевич">
-<meta name="strochka-version" content="1.0.9">
+<meta name="strochka-version" content="1.0.10">
 <meta name="copyright" content="© 2026 Соболев Евгений Алексеевич. Строчка — чтение без границ.">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#fbfaf7">
@@ -60,9 +60,10 @@
   #home {
     position: absolute; inset: 0; overflow: auto;
     display: flex; flex-direction: column; align-items: center;
-    padding: 28px 20px calc(28px + env(safe-area-inset-bottom));
+    padding: 28px 20px calc(1.5cm + env(safe-area-inset-bottom));
   }
-  .home-inner { width: 100%; max-width: 560px; text-align: center; margin: auto; }
+  .home-body { flex: 1 1 auto; width: 100%; display: flex; align-items: center; justify-content: center; }
+  .home-inner { width: 100%; max-width: 560px; text-align: center; margin: 0; }
   .brand { font-size: 15px; letter-spacing: .16em; text-transform: uppercase; color: var(--muted); }
   h1 { font-size: clamp(26px, 6vw, 38px); margin: 10px 0 8px; letter-spacing: -.02em; font-weight: 650; }
   .lede { color: var(--muted); margin: 0 auto 24px; max-width: 430px; }
@@ -91,7 +92,7 @@
 
   .formats { margin-top: 12px; font-size: 12px; color: var(--muted); letter-spacing: .04em; }
   .home-row { margin-top: 16px; display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
-  .home-foot { margin-top: 22px; font-size: 12.5px; color: var(--muted); line-height: 1.6; }
+  .home-foot { flex: 0 0 auto; margin-top: 10px; font-size: 12.5px; color: var(--muted); line-height: 1.6; text-align: center; }
   .home-author { color: var(--muted); opacity: .85; }
   .home-foot .home-author { margin-top: 0; }
   .home-foot kbd { font: inherit; padding: 1px 5px; border: 1px solid var(--line); border-radius: 5px; }
@@ -311,6 +312,7 @@
 
 <!-- ==================== главный экран ==================== -->
 <section id="home">
+  <div class="home-body">
   <div class="home-inner">
     <div class="brand">чтение по строке</div>
     <h1>Строчка</h1>
@@ -333,9 +335,10 @@
       <div id="homeHistoryList" class="list"></div>
     </div>
 
-    <div class="home-foot">
-      <div class="home-author">Создано: Соболев Евгений Алексеевич, 10 декабря 2026 г.</div>
-    </div>
+  </div>
+  </div>
+  <div class="home-foot">
+    <div class="home-author">Создано: Соболев Евгений Алексеевич, 10 декабря 2026 г.</div>
   </div>
 </section>
 
@@ -449,7 +452,7 @@
       <div class="grp" id="licGroup">
         <div class="grp-t">О программе</div>
         <div style="font-size:13.5px;line-height:1.6;color:var(--muted)">
-          <b style="color:var(--fg)">Строчка</b> — чтение без границ. Версия 1.0.9.<br>
+          <b style="color:var(--fg)">Строчка</b> — чтение без границ. Версия 1.0.10.<br>
           Создано: Соболев Евгений Алексеевич, 10 декабря 2026 г.
         </div>
       </div>
