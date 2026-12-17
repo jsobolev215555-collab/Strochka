@@ -1,8 +1,8 @@
 {
-  "version": "1.0.19",
+  "version": "1.0.20",
   "date": "2026-12-17",
   "file": "strochka.html",
   "apk": "strochka.apk",
   "install": "install.html",
-  "notes": "Ширина колонки — по числу слов в строке"
+  "notes": "Кнопка «Проверить обновления» в настройках"
 }
