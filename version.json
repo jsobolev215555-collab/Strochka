@@ -1,8 +1,8 @@
 {
-  "version": "1.0.18",
+  "version": "1.0.19",
   "date": "2026-12-17",
   "file": "strochka.html",
   "apk": "strochka.apk",
   "install": "install.html",
-  "notes": "Ползунок ширины колонки без цифр"
+  "notes": "Ширина колонки — по числу слов в строке"
 }
