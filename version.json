@@ -1,7 +1,8 @@
 {
-  "version": "1.0.15",
+  "version": "1.0.16",
   "date": "2026-12-17",
   "file": "strochka.html",
   "apk": "strochka.apk",
-  "notes": "Android: выбор книг через «Файлы», а не фото/видео"
+  "install": "install.html",
+  "notes": "Android: интернет для обновлений, книги открываются из «Файлов»; страница скачивания"
 }
